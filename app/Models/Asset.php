@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Asset extends Model
 {
@@ -11,12 +13,12 @@ class Asset extends Model
         'customer_id',
         'service_location_id',
         'name',
+        'asset_code',
         'asset_type',
-        'serial_number',
-        'model_number',
         'manufacturer',
+        'model',
+        'serial_number',
         'installation_date',
-        'warranty_expiry_date',
         'status',
         'notes',
     ];
@@ -25,7 +27,26 @@ class Asset extends Model
     {
         return [
             'installation_date' => 'date',
-            'warranty_expiry_date' => 'date',
         ];
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function serviceLocation(): BelongsTo
+    {
+        return $this->belongsTo(ServiceLocation::class);
+    }
+
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
     }
 }

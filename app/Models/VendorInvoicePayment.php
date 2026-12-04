@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VendorInvoicePayment extends Model
 {
@@ -22,5 +23,15 @@ class VendorInvoicePayment extends Model
             'payment_date' => 'date',
             'amount' => 'decimal:2',
         ];
+    }
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function vendorInvoice(): BelongsTo
+    {
+        return $this->belongsTo(VendorInvoice::class);
     }
 }
