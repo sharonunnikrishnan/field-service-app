@@ -13,14 +13,18 @@
             <flux:sidebar.collapse class="lg:hidden" />
         </flux:sidebar.header>
 
+        @auth
+            <livewire:company-switcher />
+        @endauth
+
         <flux:sidebar.nav>
             <flux:sidebar.group :heading="__('Platform')" class="grid">
                 <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
                     wire:navigate>
                     {{ __('Dashboard') }}
                 </flux:sidebar.item>
-                <flux:sidebar.item icon="folder-plus" :href="route('projects')" :current="request()->routeIs('projects')"
-                    wire:navigate>
+                <flux:sidebar.item icon="folder-plus" :href="route('projects')"
+                    :current="request()->routeIs('projects')" wire:navigate>
                     {{ __('Projects') }}
                 </flux:sidebar.item>
             </flux:sidebar.group>
@@ -90,9 +94,9 @@
     {{ $slot }}
 
     @persist('toast')
-        <flux:toast.group>
-            <flux:toast />
-        </flux:toast.group>
+    <flux:toast.group>
+        <flux:toast />
+    </flux:toast.group>
     @endpersist
 
     @fluxScripts

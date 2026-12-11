@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -22,6 +23,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property string|null $phone
+ * @property string $status
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -50,6 +53,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Determine whether the user account is active.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+
+    /**
      * Get the user's initials
      */
     public function initials(): string
@@ -57,35 +68,63 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         $initials = Str::initials($this->name, true);
 
         return Str::length($initials) > 1
-            ? Str::substr($initials, 0, 1) . Str::substr($initials, -1)
+            ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
             : $initials;
     }
 
+    /**
+     * @return HasMany<CompanyMembership, $this>
+     */
     public function memberships(): HasMany
     {
         return $this->hasMany(CompanyMembership::class);
     }
 
+    /**
+     * @return BelongsToMany<Company, $this>
+     */
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class, 'company_memberships')
+            ->withPivot(['role_id', 'status'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<WorkOrder, $this>
+     */
     public function workOrdersCreated(): HasMany
     {
         return $this->hasMany(WorkOrder::class, 'created_by_user_id');
     }
 
+    /**
+     * @return HasMany<WorkOrderAssignment, $this>
+     */
     public function workOrderAssignments(): HasMany
     {
         return $this->hasMany(WorkOrderAssignment::class);
     }
 
+    /**
+     * @return HasMany<ServiceReport, $this>
+     */
     public function serviceReports(): HasMany
     {
         return $this->hasMany(ServiceReport::class, 'created_by_user_id');
     }
 
+    /**
+     * @return HasMany<Expense, $this>
+     */
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class, 'created_by_user_id');
     }
 
+    /**
+     * @return HasMany<PurchaseOrder, $this>
+     */
     public function purchaseOrders(): HasMany
     {
         return $this->hasMany(PurchaseOrder::class, 'created_by_user_id');
