@@ -1,10 +1,10 @@
 # FACILITY MANAGEMENT SAAS — DEVELOPMENT PROGRESS TRACKER
 
-> **Last Updated:** 2026-12-11
-> **Current Phase:** PHASE B — AUTHENTICATION, MULTI-TENANCY AND SECURITY
-> **Current Section:** Section 9 — Multi-Tenant Middleware
-> **Current Subsection:** **9.5 — Verify Company Membership Before Resolving Context**
-> **Next Pending Subsection:** **9.6 — Handle Unauthorized Company Access**
+> **Last Updated:** 2026-12-19
+> **Current Phase:** PHASE D — CORE BUSINESS MODULES
+> **Current Section:** Section 16 — Core Business Modules
+> **Current Subsection:** **16.1 — Company and Membership Management**
+> **Next Pending Subsection:** **16.2 — Customer Management**
 > **Status Legend:** `NOT STARTED` · `IN PROGRESS` · `IMPLEMENTED` · `VERIFIED` · `BLOCKED`
 
 ---
@@ -15,9 +15,9 @@
 |---|---|---|
 | Pre-Roadmap Database & Models | 6.1, 6.2, 6.3 | **VERIFIED** |
 | **Phase A** — Application Foundation | 6.4 – 6.7 | **VERIFIED** |
-| **Phase B** — Authentication, Multi-Tenancy & Security | 7 – 11 | **IN PROGRESS** *(Sections 7–8 VERIFIED · Active: 9.5)* |
-| **Phase C** — Shared Application Infrastructure | 12 – 15 | `NOT STARTED` |
-| **Phase D** — Core Business Modules | 16.1 – 16.11 | `NOT STARTED` |
+| **Phase B** — Authentication, Multi-Tenancy & Security | 7 – 11 | **VERIFIED** *(All Sections 7–11 verified)* |
+| **Phase C** — Shared Application Infrastructure | 12 – 15 | **VERIFIED** *(All Sections 12–15 verified)* |
+| **Phase D** — Core Business Modules | 16.1 – 16.11 | **IN PROGRESS** *(Active: 16.1)* |
 | **Phase E** — Financial Modules | 17 – 23 | `NOT STARTED` |
 | **Phase F** — Business Workflow Integration | 24 – 25 | `NOT STARTED` |
 | **Phase G** — Dashboard and Reporting | 26 – 27 | `NOT STARTED` |
@@ -217,6 +217,155 @@
 43. **Pre-Resolution Membership Verification (9.5):**
     - Added `CompanyContextService::resolveFresh()`, `verifyActiveMembership()`, and `resolveForVerifiedCompany()`, plus extracted shared `cacheResolvedMembership()` helper to prevent duplicate state assignment.
     - Updated `EnsureCompanyContext` to force-verify membership directly against the database via `resolveFresh()` (preventing stale request-memory cache from hiding revoked memberships or suspended companies) and to strictly validate any explicit `{company}` route parameter via `resolveForVerifiedCompany()` without falling back to another company on mismatch.
+44. **Unauthorized Company Access Handling (9.6):**
+    - Created `App\Exceptions\UnauthorizedCompanyAccessException` (extending `AccessDeniedHttpException`) and configured `$exceptions->dontReport(...)` in `bootstrap/app.php`.
+    - Added structured security warning logging (`denyUnauthorizedAccess`) and parameter-tampering detection (`submitted_company_id_mismatch`) in `EnsureCompanyContext`, reused `UnauthorizedCompanyAccessException` + logging in `CompanySwitcher`, and added clean brand-consistent `resources/views/errors/403.blade.php` with JSON 403 parity.
+45. **End-to-End Livewire Tenant Context Verification (9.7):**
+    - Created `tests/Feature/LivewireTenantContextTest.php` verifying both consecutive `Livewire::test(...)` component interactions (role & company isolation across switches) and real HTTP `POST default-livewire.update` requests hitting Livewire's `PersistentMiddleware` pipeline.
+    - Verified mid-session membership revocation and user deactivation between initial `GET /dashboard` and `POST /livewire-.../update` are intercepted immediately by `EnsureCompanyContext` with `403` and session eviction.
+46. **Roles & Permissions Schema Audit (10.1):**
+    - Audited `roles`, `permissions`, `role_permissions`, and `company_memberships` migrations plus `Role`, `Permission`, `RolePermission`, and `DatabaseSeeder.php`.
+    - Confirmed global role/permission catalogs (no `company_id`), unique `slug` constraints, composite unique `role_permissions(role_id, permission_id)` and `company_memberships(company_id, user_id)`, `restrictOnDelete()` on `company_memberships.role_id`, and 4 seeded roles (`owner`, `admin`, `manager`, `technician`) + 32 `<module>.<action>` permissions in `DatabaseSeeder.php`.
+    - Logged model relationship typing & missing `RolePermission` / `Permission` generic cleanup targets for 10.2 and standalone seeding refactor targets for 10.3–10.5.
+47. **Role-Permission Eloquent Relationships (10.2):**
+    - Completed strict Eloquent relationship mappings & Larastan Level 7 generics across `Role` (`memberships()`, `permissions()`, `rolePermissions()`), `Permission` (`roles()`, `rolePermissions()`), and `RolePermission` (`role()`, `permission()`).
+    - Verified multi-tenant RBAC traversal (`User -> CompanyMembership -> Role -> Permission`), composite unique index enforcement, and inverse pivot queries via `RolePermissionRelationshipsTest`.
+48. **Canonical MVP Role Structure & RoleSeeder (10.3):**
+    - Created `App\Enums\CompanyRole` (`Owner`, `Admin`, `Manager`, `Technician`) defining canonical role slugs, display labels, workspace scope descriptions, and numeric privilege ranks (`400`, `300`, `200`, `100`).
+    - Added `Role::companyRole()` and `Role::isSystemRole()`, extracted idempotent `Database\Seeders\RoleSeeder` called from `DatabaseSeeder`, replaced magic `'owner'` string in `CompanyMembershipRepository`, and verified with `MvpRoleStructureTest`.
+49. **Role Management Layer & UI (10.4):**
+    - Created `App\Repositories\RoleRepository` (company-scoped membership counts without leaking cross-tenant counts) and `App\Services\RoleService` (DB-transactional CRUD, slug normalization, immutable system-role slugs, system-role delete guard, and global membership assignment FK guard).
+    - Created `App\Livewire\Roles\Index` and `App\Livewire\Roles\FormModal` (`roles/index.blade.php`, `roles/form-modal.blade.php`) mounted at tenant-protected `roles.index` (`/roles`), enforcing privileged-role (`Owner`/`Admin`) access until granular `roles.manage` permission checks land in 10.7.
+50. **Permission Catalog, Seeder & Matrix Management (10.5):**
+    - Created `App\Enums\SystemPermission` defining all 33 canonical MVP permission slugs, labels, module groups, and default role-permission mappings; extracted `Database\Seeders\PermissionSeeder` called by `DatabaseSeeder`.
+    - Added `Permission::systemPermission()`, `isSystemPermission()`, and `moduleLabel()`, plus `App\Repositories\PermissionRepository` and `App\Services\PermissionService` (grouped catalog, transactional role-permission sync protecting `Owner` full access, system-permission immutability/delete guards).
+    - Created `App\Livewire\Roles\ManagePermissionsModal` (`roles/manage-permissions-modal.blade.php`) wired into `roles/index.blade.php` for configuring role permissions safely.
+51. **Company Membership Role Assignment (10.6):**
+    - Extended `CompanyMembershipRepository` with company-scoped `queryForCompany()`, `findOrFailForCompany()`, `countActiveOwnersForCompany()`, and `updateRole()`.
+    - Created `App\Services\CompanyMembershipService` (`paginateForCompany()`, `assignRole()`) enforcing tenant boundaries, privilege escalation prevention (`Admin` cannot assign/modify `Owner`), last-active-owner protection inside `DB::transaction()`, and automatic `CompanyContextService` cache invalidation when modifying the current user's active role.
+    - Created `App\Livewire\Memberships\Index` (`resources/views/livewire/memberships/index.blade.php`) mounted at tenant-aware `/members` (`members.index`).
+52. **Tenant-Aware Permission Checking Engine (10.7):**
+    - Updated `CompanyMembershipRepository` to eager-load `role.permissions` cleanly, and added `permissionSlugs()` + `hasPermission()` on `Role` (`CompanyRole::Owner` always retains full system permissions while all other roles evaluate loaded `role_permissions`).
+    - Added `permissionSlugs()`, `hasPermission()`, `hasAnyPermission()`, `hasAllPermissions()`, and `authorizePermission()` to `CompanyContextService` and `InteractsWithCompanyContext`.
+    - Integrated `Gate::after(...)` in `AppServiceProvider::boot()` for string abilities (`$arguments === []`) so `@can(...)`, `$user->can(...)`, and `'can:...'` route middleware evaluate active-company role permissions without interfering with Section 11 model Policies.
+    - Upgraded `Roles\Index`, `Roles\FormModal`, `Roles\ManagePermissionsModal`, `Memberships\Index`, `CompanyMembershipService`, and `routes/web.php` (`/roles` & `/members`) to enforce `SystemPermission::RolesManage`.
+53. **Role & Permission-Based Sidebar Navigation (10.8):**
+    - Created `App\Services\NavigationService` filtering declarative sidebar groups/items by `Route::has()`, active company presence (`requires_company` / `requires_no_company`), and active-company permissions (`CompanyContextService::hasAnyPermission`), omitting empty groups automatically.
+    - Updated `resources/views/layouts/app/sidebar.blade.php` to render role/permission-aware navigation dynamically across `Owner`, `Admin`, `Manager`, `Technician`, custom roles, company switches, and zero-company onboarding users.
+54. **Laravel Authorization & Policy Architecture Audit (11.1):**
+    - Audited `app/Policies/` (not yet created), `AppServiceProvider::boot()` `Gate::after(...)`, Laravel 13 `Gate::guessPolicyName()` auto-discovery (`App\Models\<Entity>` -> `App\Policies\<Entity>Policy`), and Livewire 4's built-in `AuthorizesRequests` (`$this->authorize(...)`).
+    - Locked Section 11 multi-tenant authorization rules: (1) Zero-argument permission abilities evaluate active-company permissions via `Gate::after`; (2) Model/class abilities (`$this->authorize('update', $record)`) resolve dedicated Policies combining active-company role permission + strict record ownership (`$record->company_id === $activeCompanyId`)—never bypassed even for `Owner`.
+55. **Authorization Policies Scaffold & Auto-Discovery (11.2):**
+    - Created shared `App\Policies\Concerns\AuthorizesTenantResources` trait eliminating policy boilerplate (`allowsCompanyPermission`, `allowsAnyCompanyPermission`, `allowsForCompany`, `allowsCompanyRecordPermission`, `allowsAnyCompanyRecordPermission`).
+    - Created 19 Laravel 13 auto-discovered Policies in `app/Policies/` (`CompanyPolicy`, `CompanyMembershipPolicy`, `RolePolicy`, `PermissionPolicy`, `CustomerPolicy`, `ServiceLocationPolicy`, `ServicePolicy`, `AssetPolicy`, `InventoryItemPolicy`, `QuotationPolicy`, `WorkOrderPolicy`, `ServiceReportPolicy`, `InvoicePolicy`, `CustomerPaymentPolicy`, `VendorPolicy`, `PurchaseOrderPolicy`, `PurchaseReceivingPolicy`, `VendorInvoicePolicy`, `ExpensePolicy`) and verified discovery + class-level checks via `AuthorizationPoliciesDiscoveryTest`.
+56. **Company-Level Policy Access Enforcement (11.3):**
+    - Strengthened `AuthorizesTenantResources` with `activeVerifiedMembership()` and `hasActiveCompanyAccess()` validating active user status, active `CompanyMembership`, and active `Company` status directly inside every Policy evaluation (even when invoked outside HTTP middleware).
+    - Extended `CompanyPolicy` with `switch` and `manageSettings` abilities gated by active company access and `SystemPermission::CompanySettings`; verified across zero-company, inactive, suspended-company, and multi-company switches in `CompanyLevelAccessChecksTest`.
+57. **Record-Level & Child-Aggregate Access Checks (11.4):**
+    - Extended `AuthorizesTenantResources` with parent-derived (`allowsRelatedCompanyRecordPermission`, `allowsAnyRelatedCompanyRecordPermission`) and parent-child consistency (`allowsConsistentChildRecordPermission`, `allowsAnyConsistentChildRecordPermission`) checks.
+    - Created 8 child/ledger Policies (`QuotationItemPolicy`, `InvoiceItemPolicy`, `PurchaseOrderItemPolicy`, `PurchaseReceivingItemPolicy`, `WorkOrderAssignmentPolicy`, `WorkOrderMaterialPolicy`, `InventoryTransactionPolicy`, `VendorInvoicePaymentPolicy`) and hardened `ServiceLocationPolicy` + `ServiceReportPolicy` against cross-company parent mismatches (bringing `app/Policies/` to 27 auto-discovered Policies).
+58. **Secured Livewire Actions & Locked Snapshot Properties (11.5):**
+    - Wired `$this->authorize(...)` and `Gate::denies(...)` Policy enforcement directly inside `CompanySwitcher::switchCompany`, `Onboarding\CreateCompany`, `Roles\Index`, `Roles\FormModal`, `Roles\ManagePermissionsModal`, and `Memberships\Index` (`CompanyPolicy`, `RolePolicy`, `CompanyMembershipPolicy`)—enforcing class-level authorization before ID lookups to avoid `404` info leaks.
+    - Protected mutable primary/flag properties (`$roleId`, `$deleteRoleId`, `$isSystemRole`, `$isOwnerRole`) using Livewire `#[Locked]` attributes; added `CompanyRepository::find()` & `CompanyMembershipRepository::find()` lookup helpers.
+59. **Secure Delete & Update Lifecycle Invariants (11.6):**
+    - Added `activeRoleIsOwner()` and `recordHasStatus()` helpers to `AuthorizesTenantResources`.
+    - Hardened RBAC Policies: `RolePolicy` blocks deleting system/assigned roles and modifying `Owner` permissions (keeping `ManagePermissionsModal` read-only view via `view` ability); `PermissionPolicy` blocks deleting system/assigned permissions; `CompanyMembershipPolicy` enforces no self-delete, no `Admin` modifying/deleting `Owner`, and last-active-owner retention.
+    - Hardened Financial & Ledger Policies: locked `InventoryTransactionPolicy` as append-only (`update`/`delete => false`), and blocked unsafe deletes/edits across finalized `Quotation`/`QuotationItem`, `Invoice`/`InvoiceItem`, `PurchaseOrder`/`PurchaseOrderItem`, `PurchaseReceiving`/`PurchaseReceivingItem`, `VendorInvoice`, and completed `WorkOrder` records.
+60. **Cross-Company Data Access Prevention Matrix (11.7):**
+    - Created `tests/Feature/CrossCompanyDataAccessPreventionTest.php` verifying cross-tenant denial (`Owner A` blocked across all 25 tenant-scoped business/membership Policies for `Company B`), dual-company membership isolation before/after `switchCompany()`, HTTP `company_id` query tampering rejection, and Livewire cross-company `CompanySwitcher` + `Memberships\Index::assignRole` `403` enforcement.
+61. **Existing Livewire Validation Audit (12.1):**
+    - Audited `Projects\FormModal`, `Onboarding\CreateCompany`, `Roles\FormModal`, `Memberships\Index`, `Settings\Profile`, `Settings\Security`, `Concerns\ProfileValidationRules`, `Concerns\PasswordValidationRules`, and `resources/views/livewire/**/*.blade.php`.
+    - Found three un-standardized patterns: component `rules()` methods (`FormModal`, `CreateCompany`), Concern-injected `$this->validate($this->...())` (`Profile`, `Security`), and inline `#[Validate]` / ad-hoc `$this->validate([...])` (`Security::$code`, `Memberships\Index`).
+    - Identified five target gaps for 12.2–12.7: (1) standardized custom messages/attributes (`12.2`), (2) consistent create/update reset + uniqueness ignore conventions (`12.3`), (3) company-scoped `unique(table, col)` rules matching `(company_id, column)` composite indexes (`12.4`), (4) company-scoped `exists(table, id)` + parent-child ownership validation (`12.5`), (5) reusable file MIME/size validation (`12.6`), and (6) explicit error display on non-Flux inputs (`<select>`, checkbox groups) (`12.7`).
+62. **Standardized Validation Rules, Messages & Attributes (12.2):**
+    - Created `app/Concerns/ValidatesTenantForms.php` providing schema-aligned primitive rule builders (`shortTextRules`, `codeIdentifierRules`, `emailFieldRules`, `phoneFieldRules`, `notesRules`, `moneyRules`, `quantityRules`, `percentageRules`, `statusRules`), centralized friendly `messages()`, and human-readable `validationAttributes()`.
+    - Adopted `ValidatesTenantForms` across `Onboarding\CreateCompany`, `Roles\FormModal`, and `Memberships\Index` (`selectedRoles.*` -> `'role'`, `company name`, `company email`, `role slug`) and verified via `ValidationRulesAndMessagesTest`.
+63. **Create vs. Update Validation Lifecycle (12.3):**
+    - Extended `ValidatesTenantForms` with `isUpdating()`, `requiredOnCreate()`, `uniqueRule()`, `mergeModeRules()`, `beginFormValidation()`, and `finishFormValidation()`.
+    - Upgraded `Roles\FormModal` to separate create/update rules cleanly (`uniqueRule` ignoring `$roleId` on update) and reset stale modal fields & error bags whenever switching between Edit and Create modes (`CreateAndUpdateValidationTest`).
+64. **Company-Aware Unique Validation (12.4):**
+    - Audited composite `(company_id, <column>)` unique constraints across all 29 business migrations (`assets.asset_code`, `inventory_items.sku`, `quotations.quotation_number`, `invoices.invoice_number`, `purchase_orders.po_number`, `purchase_receivings.receiving_number`, `vendor_invoices.invoice_number`, `company_memberships.user_id`).
+    - Extended `ValidatesTenantForms` with `resolveValidationCompanyId()` (explicit ID or fail-closed `CompanyContextService::requireCompanyId()`), `companyUniqueRule($table, $column, $ignoreId, $companyId, $scope)`, and friendly attributes for all tenant document numbers (`CompanyAwareUniqueValidationTest`).
+65. **Related Record & Parent-Consistency Validation (12.5):**
+    - Extended `ValidatesTenantForms` with `existsRule()`, `companyExistsRule()`, `companyRelatedRecordRules()`, `companyChildRecordRules()` (enforcing both `company_id` ownership and matching parent FK such as `service_locations.customer_id`), and `companyMemberUserRules()` (requiring active `company_memberships` and active `users` status), plus friendly labels for `technician_user_id`, `received_by_user_id`, and `submitted_by_user_id`.
+    - Updated `Memberships\Index` to use `$this->existsRule('roles', 'id')` and verified cross-tenant/parent-child/member checks via `RelatedRecordsValidationTest`.
+66. **Reusable File & Upload Validation (12.6):**
+    - Extended `ValidatesTenantForms` with `imageFileRules()` (raster formats `jpg/jpeg/png/webp`, SVG disabled by default, optional `Dimensions`, configurable KB cap), `documentFileRules()` (`pdf/jpg/jpeg/png/webp`, MIME + extension checks, configurable KB cap), and `multipleFilesRules()` (array upload count limit).
+    - Added friendly file messages (`file`, `image`, `mimes`, `mimetypes`, `extensions`, nested `max.file` / `max.array`) and upload labels (`logo`, `photo`, `photos.*`, `attachment`, `attachments.*`, `document`, `receipt`), verified via `WithFileUploads` + `UploadedFile::fake()` in `FileValidationTest`.
+67. **Standardized Validation Error Display (12.7):**
+    - Created reusable `resources/views/components/validation-summary.blade.php` using accessible `<flux:callout variant="danger" role="alert">` with deduplicated messages and optional `:fields` filtering.
+    - Standardized UI rules: (1) Flux `<flux:input>` / `<flux:select>` / `<flux:textarea>` handle inline `<flux:error>` natively; (2) custom/raw HTML `<select>` (`memberships/index.blade.php`) and checkbox groups (`roles/manage-permissions-modal.blade.php`) must render `<flux:error>` + red border states (`border-red-500`); (3) form/modal views (`onboarding/create-company.blade.php`, `roles/form-modal.blade.php`, `roles/manage-permissions-modal.blade.php`) include `<x-validation-summary />` (`ValidationErrorDisplayTest`).
+68. **Laravel Filesystem Configuration Audit (13.1):**
+    - Audited `config/filesystems.php`, `.env` / `.env.example` (`FILESYSTEM_DISK=local`), `storage/app/`, `public/storage`, `ProjectService.php`, and Livewire's default `temporary_file_upload` configuration (`vendor/livewire/livewire/config/livewire.php`; `config/livewire.php` not yet published).
+    - Verified `'local'` maps to `storage/app/private` (`serve => true`), `'public'` maps to `storage/app/public` (`visibility => public`), and Livewire temporary uploads currently land in `storage/app/private/livewire-tmp` (`max:12288`, `throttle:60,1`).
+    - Identified key gaps for 13.2–13.7: (1) `ProjectService` stores logos on `'public'` but deletes via default `'local'` (`Storage::exists`/`delete` disk mismatch), (2) `public/storage` is currently a plain directory rather than a symlink/junction, and (3) tenant-scoped public vs. private disk helpers, company/module folder paths, safe replacement/deletion, and authorized private file streaming are not yet configured.
+69. **Public & Private Storage Configuration (13.2):**
+    - Configured explicit `public_disk` (`public`) and `private_disk` (`private`) mappings in `config/filesystems.php` and `.env.example`, with `'private'` pointing to `storage/app/private`, `'visibility' => 'private'`, and `'serve' => false` (preventing unauthorized direct route exposure outside Section 13.7).
+    - Replaced the duplicate `public/storage` directory copy with a live `php artisan storage:link` link to `storage/app/public`.
+    - Created `App\Services\TenantStorageService` providing fail-safe private-by-default disk resolution (`privateDisk()`, `publicDisk()`, `disk()`, `diskName()`, `publicUrl()`), verified via `PublicAndPrivateStorageTest`.
+70. **Livewire Temporary File Upload Hardening (13.3):**
+    - Published `config/livewire.php` (`php artisan livewire:publish --config`) and documented `LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK=private` in `.env.example`.
+    - Configured `temporary_file_upload` to stage uploads on `'private'` (`storage/app/private/livewire-tmp`), preserve signed `['web', 'throttle:60,1']` route protection, enforce global MIME/size rules (`jpg,jpeg,png,webp,pdf`, `max:10240`), and restrict `preview_mimes` to `['png', 'jpg', 'jpeg', 'webp']` (blocking temporary SVG previews), verified via `LivewireFileUploadConfigTest`.
+71. **Service-Layer Image Upload & Validation (13.4):**
+    - Extended `App\Services\TenantStorageService` with defense-in-depth `validateImage()`, `storeImage()`, and atomic-batch `storeImages()` helpers enforcing raster-only types (`jpg/jpeg/png/webp`, SVG disabled), max KB cap, optional `Dimensions`, directory traversal guards (`..`), and hashed disk filenames on explicit `public` or `private` disks.
+    - Verified valid uploads, SVG/PDF/oversized rejection, path-traversal guards, zero orphan writes on failed multi-image batches, and Livewire `WithFileUploads` integration in `ImageUploadAndValidationTest`.
+72. **Safe File Replacement & Deletion Lifecycle (13.5):**
+    - Extended `App\Services\TenantStorageService` with `validateDocument()`, `storeDocument()`, safe-ordered `replaceImage()` / `replaceDocument()` (validate & store replacement BEFORE deleting previous file on explicit public/private disk), `deleteFile()`, `deleteFiles()`, and transaction-aware `deleteFileAfterCommit()` using `DB::afterCommit()`, plus null/whitespace and traversal (`..`, `\0`) guards (`FileReplacementAndDeletionTest`).
+73. **Company & Module Storage Organization (13.6):**
+    - Standardized canonical `companies/{company_id}/{module}/{scope?}` directory hierarchy on `TenantStorageService` (`companyRootDirectory()`, `companyModuleDirectory()`), prefix isolation checks (`belongsToCompanyDirectory()`, `assertCompanyOwnedPath()`), and tenant-scoped wrappers (`storeCompanyImage`, `storeCompanyImages`, `storeCompanyDocument`, `replaceCompanyImage`, `replaceCompanyDocument`, `deleteCompanyFile`, `deleteCompanyModuleDirectory`).
+    - Blocked cross-company file replacement/deletion and sibling-prefix collisions (e.g., `companies/12` vs `companies/120`), verified via `CompanyModuleFileOrganizationTest`.
+74. **Secure Private Document Access & Streaming (13.7):**
+    - Created `App\Http\Controllers\PrivateDocumentController` and registered `tenant.documents.show` (`/documents/{path}`) inside the `['auth', 'verified', 'company.context']` middleware group in `routes/web.php`.
+    - Extended `TenantStorageService` with `parseCompanyModulePath()`, `permissionsForPrivateModule()` (fail-closed for unmapped modules), and `privateDocumentUrl()`.
+    - Enforced active-company ownership (`UnauthorizedCompanyAccessException` + audit log warning on cross-company access), module `SystemPermission` checks, path-traversal `404` guards, and safe inline/attachment streaming headers (`X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store, max-age=0`), verified via `SecurePrivateDocumentAccessTest`.
+75. **Common Application Layouts (14.1):**
+    - Standardized `resources/views/layouts/app.blade.php` (`layouts::app`, Livewire default `component_layout`) with configurable `maxWidth` (`2xl`–`7xl`/`full`, default `7xl`), responsive padding (`padded`), and vertical content spacing (`data-test="app-main-container"`).
+    - Hardened `resources/views/layouts/app/sidebar.blade.php` desktop and mobile user menus inside `@auth` guards (preventing null-user crashes outside authenticated contexts) and unified `dark:bg-zinc-900` shell styling.
+    - Created `resources/views/layouts/print.blade.php` (`<x-layouts::print>`) providing a sidebar-free printable/PDF document layout (`print-layout-container`) for upcoming Quotations, Invoices, and Service Reports (`ApplicationLayoutsTest`).
+76. **Configured Facility Management Sidebar Navigation (14.2):**
+    - Expanded `App\Services\NavigationService` with the declarative 6-group SaaS navigation manifest (`Platform`, `Operations`, `Customers & Catalog`, `Billing & Purchasing`, `Reports`, `Access & Workspace`) plus `homeRoute()`, continuing to auto-filter by `Route::has()`, company context, and `SystemPermission`.
+    - Updated `resources/views/layouts/app/sidebar.blade.php` to bind the brand link dynamically to `homeRoute()`, remove external starter-kit placeholder links (`Repository` / `Documentation`), and render an authenticated `Settings` shortcut (`nav-settings`, verified via `SidebarNavigationConfigurationTest`).
+77. **Reusable Page Header Component (14.3):**
+    - Created `resources/views/components/page-header.blade.php` (`<x-page-header />`) supporting `title`, optional `description`, optional `backHref`/`backLabel` navigation button, inline `badge` slot, right-aligned `actions` slot, and optional `separator` (`flux:separator`).
+    - Adopted `<x-page-header />` across `livewire/roles/index.blade.php`, `livewire/memberships/index.blade.php`, and `livewire/onboarding/create-company.blade.php`, eliminating duplicate heading/button markup (`ReusablePageHeaderTest`).
+78. **Reusable Data Table Component Suite (14.4):**
+    - Created `resources/views/components/data-table/` (`index`, `head`, `th`, `body`, `row`, `td`, `empty`) standardizing bordered dark/light table shells, `aria-sort` + clickable `wire:click="sortBy(...)"` headers with directional chevron indicators, cell formatting modifiers (`align`, `muted`, `mono`, `nowrap`), empty row fallback, and `paginator` links.
+    - Refactored `livewire/roles/index.blade.php` and `livewire/memberships/index.blade.php` to consume `<x-data-table>` cleanly (`ReusableDataTableTest`).
+79. **Reusable Search & Filter Interface (14.5):**
+    - Created `resources/views/components/filter-bar/` (`index.blade.php` and `chip.blade.php`) unifying debounced search input (`wire:model.live.debounce.300ms`, clearable), custom filter dropdown slots (`filters`), standardized per-page selector (`10/25/50/100 / page`), paginated results counter (`Showing X–Y of Z results`), removable active filter chips (`<x-filter-bar.chip>`), and `resetFilters()` action controls.
+    - Added `resetFilters()` to `Roles\Index` and `Memberships\Index` and refactored both views onto `<x-filter-bar>` (`SearchAndFilterInterfaceTest`).
+80. **Reusable Form Pattern Component Suite (14.6):**
+    - Created `resources/views/components/form/` (`card.blade.php`, `section.blade.php`, `actions.blade.php`) standardizing bordered card vs. modal-embedded `:card="false"` `<form>` wrappers with automatic `<x-validation-summary />`, responsive 1/2/3-column grid sections with optional dividers, and double-submit-disabled primary/cancel/secondary action footers.
+    - Adopted `<x-form.card>`, `<x-form.section>`, and `<x-form.actions>` cleanly in `livewire/onboarding/create-company.blade.php` (`ReusableFormPatternsTest`).
+81. **Flux Modal Conventions (14.7):**
+    - Created `resources/views/components/modal/form.blade.php` (`<x-modal.form>`) standardizing kebab-case `name` (`<module>-modal`), size tokens (`sm`/`md`/`lg`/`xl`/`2xl`/`3xl`), header `title`/`description`, cardless form wrapper (`<x-form.card :card="false">` with auto `<x-validation-summary />`), and modal-close / double-submit-disabled `<x-form.actions>` footer (including optional read-only `:show-submit="false"` mode).
+    - Refactored `livewire/roles/form-modal.blade.php` and `livewire/roles/manage-permissions-modal.blade.php` onto `<x-modal.form>` (`FluxModalConventionsTest`).
+82. **Reusable Confirmation Dialogs (14.8):**
+    - Created `resources/views/components/modal/confirm.blade.php` (`<x-modal.confirm>`) supporting `danger`, `warning`, and `primary` confirmation tones, accessible Flux icons, optional extra details slot, `flux:modal.close` cancel control, and stripped `wire:target` double-submit locking for parameterized Livewire confirm actions.
+    - Refactored `delete-role-modal` in `livewire/roles/index.blade.php` onto `<x-modal.confirm>` cleanly (`ConfirmationDialogTest`).
+83. **Flash Messages & Contextual Alerts (14.9):**
+    - Created `resources/views/components/alert.blade.php` (`<x-alert>`) built on `<flux:callout>` supporting `info`, `success`, `warning`, and `danger` variants, accessible `status`/`alert` ARIA roles, `actions` slot, and optional Alpine `dismissible` controls.
+    - Created `resources/views/components/flash-messages.blade.php` (`<x-flash-messages />`) and embedded it inside `layouts/app.blade.php` to automatically display Laravel session flash messages (`success`, `error`, `danger`, `warning`, `info`, `status`) alongside Livewire's persistent `<flux:toast />`.
+    - Refactored the onboarding notice banner in `resources/views/dashboard.blade.php` onto `<x-alert variant="warning">` (`FlashMessagesAndAlertsTest`).
+84. **Loading & Empty States Suite (14.10):**
+    - Created `resources/views/components/empty-state.blade.php` (`<x-empty-state>`), `loading-indicator.blade.php` (`<x-loading-indicator>`), and `loading-overlay.blade.php` (`<x-loading-overlay>`).
+    - Upgraded `<x-data-table.empty>` onto `<x-empty-state compact>`, wired `loadingTarget` / `<x-loading-overlay>` into `<x-data-table>`, and wired `<x-loading-indicator>` into `<x-filter-bar>` plus contextual `Clear search` empty states across `roles/index.blade.php` and `memberships/index.blade.php` (`LoadingAndEmptyStatesTest`).
+85. **Application Notification Conventions (15.1):**
+    - Created `App\Concerns\NotifiesUsers` standardizing UI toast feedback (`notifySuccess()`, `notifyError()`, `notifyWarning()`, `notifyInfo()`) and redirect session flashes (`flashSuccess()`, `flashError()`, `flashWarning()`, `flashInfo()`); adopted across `CompanySwitcher`, `Onboarding\CreateCompany`, `Roles\Index`, `Roles\FormModal`, `Roles\ManagePermissionsModal`, and `Memberships\Index`.
+    - Created abstract `App\Notifications\TenantNotification` (`ShouldQueue`, `$this->afterCommit()`, mandatory positive `$companyId`, mail-only channel `['mail']` respecting the 29-table DB freeze, `mailSubject()` company prefixing, and `auditContext()`), verified via `ApplicationNotificationConventionsTest`.
+86. **Required Livewire Event Contracts & Dispatchers (15.2):**
+    - Created `App\Livewire\LivewireEvents` centralizing constant event names (`COMPANY_SWITCHED`, `ROLE_MODAL_OPEN`, `ROLE_PERMISSIONS_MODAL_OPEN`, `ROLE_LISTING_REFRESH`, `MEMBERSHIP_LISTING_REFRESH`, `DASHBOARD_REFRESH`, `WORK_ORDER_UPDATED`, `INVENTORY_UPDATED`, `INVOICE_UPDATED`) and kebab-case module builders (`openModal()`, `refreshListing()`, `recordSaved()`, `recordDeleted()`, `confirmDelete()`).
+    - Created `App\Concerns\DispatchesTenantEvents` trait (`dispatchOpenModal()`, `dispatchRefreshListing()`, `dispatchRecordSaved()`, `dispatchRecordDeleted()`, `dispatchCompanySwitched()`), emitting minimal ID payloads without cross-company snapshot leaks.
+    - Adopted cleanly across `Roles\FormModal`, `Roles\Index`, `Roles\ManagePermissionsModal`, `Memberships\Index`, `CompanySwitcher`, and `livewire/roles/index.blade.php` (`LivewireEventsTest`).
+87. **Laravel Domain Event & Auto-Discovered Listener Conventions (15.3):**
+    - Created `App\Events\TenantDomainEvent` (validating positive `$companyId` and optional `$actorUserId`, exposing `dispatchAfterCommit()` & `auditContext()`) and `App\Listeners\TenantEventListener` (`logEvent()` structured logging convention for Laravel 13 auto-discovered listeners under `app/Listeners/`).
+    - Implemented concrete `App\Events\CompanyCreated` + auto-discovered `App\Listeners\LogCompanyCreated`, dispatching `CompanyCreated` post-transaction inside `CompanyOnboardingService::createCompanyForUser()` (`php artisan event:list` & `LaravelEventAndListenerConventionsTest`).
+88. **Core Workflow Notifications & Auto-Discovered Listeners (15.4):**
+    - Implemented 5 queued `TenantNotification` classes (`CompanyRoleAssignedNotification`, `WorkOrderAssignedNotification`, `WorkOrderCompletedNotification`, `InvoiceIssuedNotification`, `PaymentRecordedNotification`), 5 domain events (`CompanyMembershipRoleAssigned`, `WorkOrderAssigned`, `WorkOrderCompleted`, `InvoiceIssued`, `CustomerPaymentRecorded`), and 5 auto-discovered listeners (`SendCompanyRoleAssignedNotification`, `SendWorkOrderAssignedNotification`, `SendWorkOrderCompletedNotification`, `SendInvoiceIssuedNotification`, `SendPaymentRecordedNotification`).
+    - Added tenant-verified `notifyActiveCompanyUser()` and `notifyCustomerEmail()` helpers to `TenantEventListener`, preventing cross-company, inactive-user, or missing-email notification leaks, and wired live `CompanyMembershipRoleAssigned` dispatch inside `CompanyMembershipService::assignRole()` (`WorkflowNotificationsTest`).
+89. **Centralized Multi-Tenant Exception Handling (15.5):**
+    - Created `App\Exceptions\TenantDomainException` (carrying `$companyId` and `$errorCode`), `App\Exceptions\TenantExceptionHandler` (wired into `bootstrap/app.php` to skip noisy reporting on expected business/security exceptions, return `422` JSON or redirect-with-flash on `DomainException`, and detect SQLSTATE `23000` FK constraint violations), and `App\Concerns\HandlesTenantExceptions` (`runTenantAction()` adopted across `Roles\Index`, `ManagePermissionsModal`, and `Memberships\Index`).
+    - Added branded `resources/views/errors/404.blade.php` and `500.blade.php` error pages matching `403.blade.php` (`ExceptionHandlingTest`).
 
 ---
 
@@ -301,26 +450,89 @@
 | **9.2** | Create Company Context Middleware | `VERIFIED` | Created `EnsureCompanyContext` middleware & `CompanyContextMiddlewareTest` (confirmed 2026-12-11) |
 | **9.3** | Register Middleware | `VERIFIED` | Registered `'company.context'` alias + priority in `bootstrap/app.php` & Livewire `addPersistentMiddleware` (confirmed 2026-12-11) |
 | **9.4** | Configure Tenant-Aware Routes | `VERIFIED` | Separated tenant-aware group (`company.context`) in `routes/web.php` & verified via `TenantAwareRoutesTest` (confirmed 2026-12-11) |
-| **9.5** | Verify Company Membership Before Resolving Context | `IMPLEMENTED` | Enforced DB re-verification (`resolveFresh`) & route `{company}` verification in `EnsureCompanyContext`; awaiting confirmation |
-| **9.6** | Handle Unauthorized Company Access | `NOT STARTED` | |
-| **9.7** | Test Tenant Context Across Livewire Requests | `NOT STARTED` | |
-- **Section 10 — Roles and Permissions (10.1 – 10.8):** `NOT STARTED`
-- **Section 11 — Policies and Access Control (11.1 – 11.7):** `NOT STARTED`
+| **9.5** | Verify Company Membership Before Resolving Context | `VERIFIED` | Enforced DB re-verification (`resolveFresh`) & route `{company}` verification in `EnsureCompanyContext` (confirmed 2026-12-11) |
+| **9.6** | Handle Unauthorized Company Access | `VERIFIED` | Added `UnauthorizedCompanyAccessException`, custom 403 page, tampering guards, & structured audit logging (`UnauthorizedCompanyAccessTest`) (confirmed 2026-12-11) |
+| **9.7** | Test Tenant Context Across Livewire Requests | `VERIFIED` | Verified consecutive Livewire actions + real HTTP `default-livewire.update` persistent middleware tests (`LivewireTenantContextTest`) (confirmed 2026-12-12) |
+
+#### Section 10 — Roles and Permissions
+| ID | Subsection | Status | Notes / Verification |
+|---|---|---|---|
+| **10.1** | Review Roles and Permissions Schema | `VERIFIED` | Audited `roles`, `permissions`, `role_permissions`, & `company_memberships` schema/models/seeds (confirmed 2026-12-12) |
+| **10.2** | Understand Role-Permission Relationships | `VERIFIED` | Typed & wired `Role`, `Permission`, and `RolePermission` relationships with `RolePermissionRelationshipsTest` (confirmed 2026-12-12) |
+| **10.3** | Define MVP Role Structure | `VERIFIED` | Created `CompanyRole` enum, `RoleSeeder`, `Role` helpers, & `MvpRoleStructureTest` (confirmed 2026-12-12) |
+| **10.4** | Implement Role Management | `VERIFIED` | Added `RoleRepository`, `RoleService`, `Roles\Index`, `Roles\FormModal`, `/roles` route, & `RoleManagementTest` (confirmed 2026-12-12) |
+| **10.5** | Implement Permission Management | `VERIFIED` | Added `SystemPermission` enum, `PermissionSeeder`, `PermissionRepository`, `PermissionService`, `ManagePermissionsModal`, & `PermissionManagementTest` (confirmed 2026-12-12) |
+| **10.6** | Assign Roles to Company Memberships | `VERIFIED` | Added `CompanyMembershipService`, `Memberships\Index` (`/members`), escalation/last-owner guards, & `CompanyMembershipRoleAssignmentTest` (confirmed 2026-12-12) |
+| **10.7** | Implement Permission Checking | `VERIFIED` | Added `role.permissions` eager loading, `CompanyContextService`/`Role` permission helpers, `Gate::after`, `can:roles.manage`, & `PermissionCheckingTest` (confirmed 2026-12-13) |
+| **10.8** | Configure Role-Based Navigation | `VERIFIED` | Added `NavigationService`, permission-filtered `sidebar.blade.php`, & `RoleBasedNavigationTest` (confirmed 2026-12-13) |
+
+#### Section 11 — Policies and Access Control
+| ID | Subsection | Status | Notes / Verification |
+|---|---|---|---|
+| **11.1** | Understand Laravel Authorization | `VERIFIED` | Audited `Gate`, Livewire `AuthorizesRequests`, & Laravel 13 Policy discovery (confirmed 2026-12-13) |
+| **11.2** | Create Authorization Policies | `VERIFIED` | Created `AuthorizesTenantResources` trait & 19 auto-discovered Policies in `app/Policies/` with `AuthorizationPoliciesDiscoveryTest` (confirmed 2026-12-13) |
+| **11.3** | Implement Company-Level Access Checks | `VERIFIED` | Hardened active user/membership/company guards in `AuthorizesTenantResources`, added `CompanyPolicy::switch`/`manageSettings`, & `CompanyLevelAccessChecksTest` (confirmed 2026-12-14) |
+| **11.4** | Implement Record-Level Access Checks | `VERIFIED` | Added parent-derived & parent-child consistency checks in `AuthorizesTenantResources`, 8 child/ledger Policies (27 total), & `RecordLevelAccessChecksTest` (confirmed 2026-12-14) |
+| **11.5** | Secure Livewire Actions | `VERIFIED` | Wired Policy `$this->authorize(...)` + `#[Locked]` properties across all custom Livewire actions with `LivewireActionAuthorizationTest` (confirmed 2026-12-15) |
+| **11.6** | Secure Delete and Update Operations | `VERIFIED` | Hardened RBAC, append-only inventory ledger, and finalized financial/work-order update/delete Policy guards (`SecureDeleteAndUpdatePoliciesTest`) (confirmed 2026-12-15) |
+| **11.7** | Test Cross-Company Data Access Prevention | `VERIFIED` | Verified full 25-model tenant Policy matrix, dual-company switch isolation, HTTP tampering, & Livewire cross-tenant attacks (`CrossCompanyDataAccessPreventionTest`) (confirmed 2026-12-15) |
 
 ---
 
 ### PHASE C — SHARED APPLICATION INFRASTRUCTURE
 
-- **Section 12 — Validation Strategy (12.1 – 12.7):** `NOT STARTED`
-- **Section 13 — File Upload and Storage (13.1 – 13.7):** `NOT STARTED`
-- **Section 14 — Common UI Components (14.1 – 14.10):** `NOT STARTED`
-- **Section 15 — Notifications, Events and Error Handling (15.1 – 15.7):** `NOT STARTED`
+#### Section 12 — Validation Strategy
+| ID | Subsection | Status | Notes / Verification |
+|---|---|---|---|
+| **12.1** | Review Existing Livewire Validation | `VERIFIED` | Audited all Livewire components, validation Concerns, & Blade error rendering (confirmed 2026-12-15) |
+| **12.2** | Establish Validation Rules and Messages | `VERIFIED` | Created `ValidatesTenantForms` concern & adopted across `CreateCompany`, `Roles\FormModal`, & `Memberships\Index` (`ValidationRulesAndMessagesTest`) (confirmed 2026-12-15) |
+| **12.3** | Handle Create and Update Validation | `VERIFIED` | Added mode-switching rules, `uniqueRule`, & modal lifecycle reset helpers in `ValidatesTenantForms` + `Roles\FormModal` (`CreateAndUpdateValidationTest`) (confirmed 2026-12-15) |
+| **12.4** | Implement Company-Aware Unique Validation | `VERIFIED` | Added `resolveValidationCompanyId()` & `companyUniqueRule()` in `ValidatesTenantForms` + composite document attributes (`CompanyAwareUniqueValidationTest`) (confirmed 2026-12-15) |
+| **12.5** | Validate Related Records | `VERIFIED` | Added `existsRule()`, `companyExistsRule()`, `companyRelatedRecordRules()`, `companyChildRecordRules()`, & `companyMemberUserRules()` + `Memberships\Index` adoption (`RelatedRecordsValidationTest`) (confirmed 2026-12-15) |
+| **12.6** | Implement File Validation | `VERIFIED` | Added `imageFileRules()`, `documentFileRules()`, `multipleFilesRules()`, & friendly file messages/attributes (`FileValidationTest`) (confirmed 2026-12-15) |
+| **12.7** | Standardize Validation Error Display | `VERIFIED` | Created `<x-validation-summary />`, added `<flux:error>` + error borders on raw `<select>` / checkbox groups & summary banners across forms (`ValidationErrorDisplayTest`) (confirmed 2026-12-15) |
+
+#### Section 13 — File Upload and Storage
+| ID | Subsection | Status | Notes / Verification |
+|---|---|---|---|
+| **13.1** | Review Laravel Filesystem Configuration | `VERIFIED` | Audited `config/filesystems.php`, `.env`, `public/storage`, `ProjectService`, & Livewire temp upload config (confirmed 2026-12-15) |
+| **13.2** | Configure Public and Private Storage | `VERIFIED` | Configured explicit `private` & `public` disks in `config/filesystems.php`, linked `public/storage`, & created `TenantStorageService` (`PublicAndPrivateStorageTest`) (confirmed 2026-12-15) |
+| **13.3** | Configure Livewire File Uploads | `VERIFIED` | Published `config/livewire.php`, hardened temp disk (`private`), MIME/size rules, signed throttle middleware, & raster-only `preview_mimes` (`LivewireFileUploadConfigTest`) (confirmed 2026-12-15) |
+| **13.4** | Implement Image Upload and Validation | `VERIFIED` | Extended `TenantStorageService` with `validateImage()`, `storeImage()`, `storeImages()`, hashed filenames, & directory guards (`ImageUploadAndValidationTest`) (confirmed 2026-12-15) |
+| **13.5** | Implement File Replacement and Deletion | `VERIFIED` | Added `validateDocument()`, `storeDocument()`, `replaceImage()`, `replaceDocument()`, `deleteFile()`, `deleteFiles()`, & `deleteFileAfterCommit()` (`FileReplacementAndDeletionTest`) (confirmed 2026-12-15) |
+| **13.6** | Organize Files by Company and Module | `VERIFIED` | Standardized `companies/{company_id}/{module}/{scope?}` paths, ownership assertions, & company-scoped store/replace/delete methods (`CompanyModuleFileOrganizationTest`) (confirmed 2026-12-15) |
+| **13.7** | Secure Private Document Access | `VERIFIED` | Added `PrivateDocumentController`, `tenant.documents.show` route, module permission mapping, cross-company `403` audit guards, & `no-store`/`nosniff` streaming headers (`SecurePrivateDocumentAccessTest`) (confirmed 2026-12-16) |
+
+#### Section 14 — Common UI Components
+| ID | Subsection | Status | Notes / Verification |
+|---|---|---|---|
+| **14.1** | Establish Common Application Layouts | `VERIFIED` | Standardized `layouts/app.blade.php` (`maxWidth`/`padded` container), `@auth`-guarded `layouts/app/sidebar.blade.php`, & added `layouts/print.blade.php` (`ApplicationLayoutsTest`) (confirmed 2026-12-16) |
+| **14.2** | Configure Sidebar Navigation | `VERIFIED` | Added 6-group SaaS module navigation manifest + `homeRoute()` in `NavigationService` and replaced starter external links with workspace `Settings` in `sidebar.blade.php` (`SidebarNavigationConfigurationTest`) (confirmed 2026-12-17) |
+| **14.3** | Implement Reusable Page Headers | `VERIFIED` | Created `<x-page-header />` (`title`, `description`, `backHref`, `badge`, `actions`, `separator`) & adopted across Roles, Memberships, & Company Onboarding (`ReusablePageHeaderTest`) (confirmed 2026-12-17) |
+| **14.4** | Implement Reusable Data Tables | `VERIFIED` | Created `<x-data-table>` component suite (`index`, `head`, `th`, `body`, `row`, `td`, `empty`) & adopted in Roles and Memberships tables (`ReusableDataTableTest`) (confirmed 2026-12-17) |
+| **14.5** | Implement Search and Filter Interfaces | `VERIFIED` | Created `<x-filter-bar>` & `<x-filter-bar.chip>`, added `resetFilters()` to `Roles\Index` & `Memberships\Index`, and adopted across both views (`SearchAndFilterInterfaceTest`) (confirmed 2026-12-17) |
+| **14.6** | Implement Reusable Form Patterns | `VERIFIED` | Created `<x-form.card>`, `<x-form.section>`, & `<x-form.actions>` and adopted across `onboarding/create-company.blade.php` (`ReusableFormPatternsTest`) (confirmed 2026-12-17) |
+| **14.7** | Implement Flux Modal Conventions | `VERIFIED` | Created `<x-modal.form>` standardizing modal sizes, headers, validation summary, & actions footer; refactored Roles & Permissions modals (`FluxModalConventionsTest`) (confirmed 2026-12-17) |
+| **14.8** | Implement Confirmation Dialogs | `VERIFIED` | Created `<x-modal.confirm>` supporting `danger`/`warning`/`primary` tones & `wire:target` locking; refactored `delete-role-modal` (`ConfirmationDialogTest`) (confirmed 2026-12-17) |
+| **14.9** | Implement Flash Messages and Alerts | `VERIFIED` | Created `<x-alert>` & `<x-flash-messages />`, wired into `layouts/app.blade.php`, & refactored `dashboard.blade.php` warning alert (`FlashMessagesAndAlertsTest`) (confirmed 2026-12-17) |
+| **14.10** | Implement Loading and Empty States | `VERIFIED` | Created `<x-empty-state>`, `<x-loading-indicator>`, & `<x-loading-overlay>`; wired into `<x-data-table>`, `<x-filter-bar>`, & Roles/Memberships empty states (`LoadingAndEmptyStatesTest`) (confirmed 2026-12-17) |
+
+#### Section 15 — Notifications, Events and Error Handling
+| ID | Subsection | Status | Notes / Verification |
+|---|---|---|---|
+| **15.1** | Establish Application Notification Conventions | `VERIFIED` | Created `NotifiesUsers` trait (adopted across 6 Livewire components) & abstract `TenantNotification` base class (`ShouldQueue`, `afterCommit`, mail-only under 29-table freeze) (`ApplicationNotificationConventionsTest`) (confirmed 2026-12-17) |
+| **15.2** | Implement Required Livewire Events | `VERIFIED` | Created `LivewireEvents` constants/builders & `DispatchesTenantEvents` trait; adopted across `Roles`, `Memberships`, & `CompanySwitcher` (`LivewireEventsTest`) (confirmed 2026-12-17) |
+| **15.3** | Establish Laravel Event and Listener Conventions | `VERIFIED` | Created `TenantDomainEvent`, `TenantEventListener`, `CompanyCreated`, & `LogCompanyCreated` auto-discovered in `app/Listeners/`, wired into `CompanyOnboardingService` (`LaravelEventAndListenerConventionsTest`) (confirmed 2026-12-18) |
+| **15.4** | Implement Notifications for Important Workflows | `VERIFIED` | Added 5 queued workflow notifications, events, & tenant-verified listeners (role assignment, work order assigned/completed, invoice issued, payment recorded) + live `CompanyMembershipService` integration (`WorkflowNotificationsTest`) (confirmed 2026-12-18) |
+| **15.5** | Establish Exception Handling | `VERIFIED` | Added `TenantDomainException`, `TenantExceptionHandler` (`bootstrap/app.php`), `HandlesTenantExceptions`, & `404`/`500` views (`ExceptionHandlingTest`) (confirmed 2026-12-18) |
+| **15.6** | Configure Application Logging | `VERIFIED` | Added rotating `tenant`/`security`/`queue` channels (`config/logging.php`), `TenantLogService` redaction & shared request/tenant context across security & event boundaries (`ApplicationLoggingTest`) (confirmed 2026-12-18) |
+| **15.7** | Standardize User-Facing Error Messages | `VERIFIED` | Added `TenantErrorCode` catalog, trace-scrubbing `TenantExceptionHandler::safeMessage()`, `<x-error-page>` + `403`/`404`/`419`/`429`/`500`/`503` error views (`UserFacingErrorMessagesTest`) (confirmed 2026-12-19) |
 
 ---
 
 ### PHASE D — CORE BUSINESS MODULES
 
-- **16.1** Company and Membership Management: `NOT STARTED`
+- **16.1** Company and Membership Management: `IMPLEMENTED` *(Completed 15-point module slice: `UserRepository`, `CompanyRepository`, `CompanyService`, `CompanyMembershipRepository`, `CompanyMembershipService`, `CompanyMembershipPolicy`, `Companies\Settings` (`company.settings`), `Memberships\FormModal` & `Memberships\Index` (`addMember`, status toggle, confirm removal, status/role filters, allowlisted sorting), `CompanyAndMembershipManagementTest`; awaiting confirmation)*
 - **16.2** Customer Management: `NOT STARTED`
 - **16.3** Service Location Management: `NOT STARTED`
 - **16.4** Service Management: `NOT STARTED`
@@ -413,7 +625,57 @@
 | 2026-12-11 | 9.2 | Passed Pint, PHPStan (0 errors), & `CompanyContextMiddlewareTest` + Section 8 suite (14 passed, 72 assertions) | `VERIFIED` |
 | 2026-12-11 | 9.3 | Passed Pint, PHPStan (0 errors), & `CompanyContextMiddlewareTest` + context + `DashboardTest` (18 passed, 82 assertions) | `VERIFIED` |
 | 2026-12-11 | 9.4 | Separated route tiers; `route:list`, Pint, PHPStan (0 errors), & full Pest suite passed (75 passed, 281 assertions) | `VERIFIED` |
+| 2026-12-11 | 9.5 | Passed Pint, PHPStan (0 errors), & middleware + context tests (25 passed, 121 assertions) | `VERIFIED` |
+| 2026-12-11 | 9.6 | Passed Pint, PHPStan (0 errors), & `UnauthorizedCompanyAccessTest` + middleware suite (19 passed, 84 assertions) | `VERIFIED` |
+| 2026-12-12 | 9.7 | Passed Pint, PHPStan (0 errors across Sec 7–9), & full Pest suite (85 passed, 324 assertions) | `VERIFIED` |
+| 2026-12-12 | 10.1 | Audited `roles`, `permissions`, `role_permissions`, `company_memberships`, & `DatabaseSeeder.php` | `VERIFIED` |
+| 2026-12-12 | 10.2 | Passed Pint, PHPStan (0 errors), & RBAC relationship tests (7 passed, 25 assertions) | `VERIFIED` |
+| 2026-12-12 | 10.3 | Passed Pint, PHPStan (0 errors), & `MvpRoleStructureTest` + relationship/onboarding tests (12 passed, 74 assertions) | `VERIFIED` |
+| 2026-12-12 | 10.4 | Passed Pint, PHPStan (0 errors), & `RoleManagementTest` + RBAC tests (14 passed, 75 assertions) | `VERIFIED` |
+| 2026-12-12 | 10.5 | Passed Pint, PHPStan (0 errors), & `PermissionManagementTest` + RBAC tests (16 passed, 84 assertions) | `VERIFIED` |
+| 2026-12-12 | 10.6 | Passed Pint, PHPStan (0 errors), & `CompanyMembershipRoleAssignmentTest` + RBAC tests (18 passed, 90 assertions) | `VERIFIED` |
+| 2026-12-13 | 10.7 | Passed Pint, PHPStan (0 errors), & `PermissionCheckingTest` + RBAC/Livewire tests (21 passed, 98 assertions) | `VERIFIED` |
+| 2026-12-13 | 10.8 | Passed Pint, PHPStan (0 errors across Sec 7–10), & full Pest suite (112 passed, 471 assertions) | `VERIFIED` |
+| 2026-12-13 | 11.1 | Audited Laravel 13 `Gate`, Policy auto-discovery, & Livewire `AuthorizesRequests` | `VERIFIED` |
+| 2026-12-13 | 11.2 | Passed Pint, PHPStan (0 errors), & `AuthorizationPoliciesDiscoveryTest` + permission tests (6 passed, 49 assertions) | `VERIFIED` |
+| 2026-12-14 | 11.3 | Passed Pint, PHPStan (0 errors), & `CompanyLevelAccessChecksTest` + policy tests (9 passed, 83 assertions) | `VERIFIED` |
+| 2026-12-14 | 11.4 | Passed Pint, PHPStan (0 errors), & `RecordLevelAccessChecksTest` + policy suite (8 passed, 96 assertions) | `VERIFIED` |
+| 2026-12-15 | 11.5 | Passed Pint, PHPStan (0 errors), & `LivewireActionAuthorizationTest` + Livewire RBAC suite (27 passed, 138 assertions) | `VERIFIED` |
+| 2026-12-15 | 11.6 | Passed Pint, PHPStan (0 errors), & `SecureDeleteAndUpdatePoliciesTest` + policy suite (22 passed, 167 assertions) | `VERIFIED` |
+| 2026-12-15 | 11.7 | Passed Pint, PHPStan (0 errors across Phase B), & full Pest suite (130 passed, 719 assertions) — Phase B complete | `VERIFIED` |
+| 2026-12-15 | 12.1 | Audited Livewire validation patterns & Blade error display across components | `VERIFIED` |
+| 2026-12-15 | 12.2 | Passed Pint, PHPStan (0 errors), & `ValidationRulesAndMessagesTest` + form suite (15 passed, 109 assertions) | `VERIFIED` |
+| 2026-12-15 | 12.3 | Passed Pint, PHPStan (0 errors), & `CreateAndUpdateValidationTest` + role/validation suite (12 passed, 96 assertions) | `VERIFIED` |
+| 2026-12-15 | 12.4 | Passed Pint, PHPStan (0 errors), & `CompanyAwareUniqueValidationTest` + validation suite (6 passed, 74 assertions) | `VERIFIED` |
+| 2026-12-15 | 12.5 | Passed Pint, PHPStan (0 errors), & `RelatedRecordsValidationTest` + validation suite (12 passed, 118 assertions) | `VERIFIED` |
+| 2026-12-15 | 12.6 | Passed Pint, PHPStan (0 errors), & `FileValidationTest` + validation suite (10 passed, 125 assertions) | `VERIFIED` |
+| 2026-12-15 | 12.7 | Passed Pint, PHPStan (0 errors), & full Pest suite (142 passed, 874 assertions) — Section 12 complete | `VERIFIED` |
+| 2026-12-15 | 13.1 | Audited `config/filesystems.php`, `.env`, `public/storage`, `ProjectService`, & Livewire temp upload defaults | `VERIFIED` |
+| 2026-12-15 | 13.2 | Passed Pint, PHPStan (0 errors), `storage:link` junction check, & `PublicAndPrivateStorageTest` (2 passed, 24 assertions) | `VERIFIED` |
+| 2026-12-15 | 13.3 | Passed Pint, PHPStan (0 errors), & `LivewireFileUploadConfigTest` + upload/project suite (11 passed, 97 assertions) | `VERIFIED` |
+| 2026-12-15 | 13.4 | Passed Pint, PHPStan (0 errors), & `ImageUploadAndValidationTest` + upload/storage suite (9 passed, 87 assertions) | `VERIFIED` |
+| 2026-12-15 | 13.5 | Passed Pint, PHPStan (0 errors), & `FileReplacementAndDeletionTest` + storage suite (10 passed, 77 assertions) | `VERIFIED` |
+| 2026-12-15 | 13.6 | Passed Pint, PHPStan (0 errors), & `CompanyModuleFileOrganizationTest` + storage suite (13 passed, 101 assertions) | `VERIFIED` |
+| 2026-12-16 | 13.7 | Passed Pint, PHPStan (0 errors), & full Pest suite (158 passed, 1001 assertions) — Section 13 complete | `VERIFIED` |
+| 2026-12-16 | 14.1 | Passed Pint & `ApplicationLayoutsTest` + layout/UI suite (15 passed, 99 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.2 | Passed Pint, PHPStan (0 errors), & `SidebarNavigationConfigurationTest` + navigation suite (11 passed, 61 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.3 | Passed Pint & `ReusablePageHeaderTest` + page header/UI suite (19 passed, 143 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.4 | Passed Pint & `ReusableDataTableTest` + data table/UI suite (19 passed, 132 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.5 | Passed Pint, PHPStan (0 errors), & `SearchAndFilterInterfaceTest` + UI suite (15 passed, 120 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.6 | Passed Pint & `ReusableFormPatternsTest` + form/UI suite (13 passed, 151 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.7 | Passed Pint & `FluxModalConventionsTest` + modal/UI suite (19 passed, 135 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.8 | Passed Pint & `ConfirmationDialogTest` + modal/policy suite (15 passed, 124 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.9 | Passed Pint & `FlashMessagesAndAlertsTest` + layout/dashboard suite (15 passed, 98 assertions) | `VERIFIED` |
+| 2026-12-17 | 14.10 | Passed Pint & full Pest suite (179 passed, 1230 assertions) — Section 14 complete | `VERIFIED` |
+| 2026-12-17 | 15.1 | Passed Pint, PHPStan (0 errors), & `ApplicationNotificationConventionsTest` + UI/company/RBAC suite (25 passed, 138 assertions) | `VERIFIED` |
+| 2026-12-17 | 15.2 | Passed Pint, PHPStan (0 errors), & `LivewireEventsTest` + RBAC/switcher suite (21 passed, 141 assertions) | `VERIFIED` |
+| 2026-12-18 | 15.3 | Passed `event:list`, Pint, PHPStan (0 errors), & `LaravelEventAndListenerConventionsTest` + onboarding/events suite (13 passed, 79 assertions) | `VERIFIED` |
+| 2026-12-18 | 15.4 | Passed `event:list`, Pint, PHPStan (0 errors), & `WorkflowNotificationsTest` + notification/RBAC suite (11 passed, 51 assertions) | `VERIFIED` |
+| 2026-12-18 | 15.5 | Passed Pint, PHPStan (0 errors), & `ExceptionHandlingTest` + RBAC/access suite (22 passed, 111 assertions) | `VERIFIED` |
+| 2026-12-18 | 15.6 | Passed Pint, PHPStan (0 errors), & `ApplicationLoggingTest` + security/event logging suite (22 passed, 204 assertions) | `VERIFIED` |
+| 2026-12-18 | 15.7 | Passed Pint, PHPStan (0 errors across Phase C), & full Pest suite (`201 passed, 1415 assertions`) | `VERIFIED` |
+| 2026-12-19 | 16.1 | Passed Pint, PHPStan (0 errors), & `CompanyAndMembershipManagementTest` + RBAC/UI suite (36 passed, 350 assertions) | `IMPLEMENTED` |
 
-- **Current Active Subsection:** **Section 9.5 — Verify Company Membership Before Resolving Context**
-- **Next Recommended Development Step:** Confirm **9.5**, then proceed to **Section 9.6 — Handle Unauthorized Company Access**.
-- **Awaiting User Command:** Reply with `NEXT` or `CONTINUE` after reviewing 9.5.
+- **Current Active Subsection:** **Section 16.1 — Company and Membership Management**
+- **Next Recommended Development Step:** Confirm **16.1**, then proceed to **Section 16.2 — Customer Management (`customers`)**.
+- **Awaiting User Command:** Reply with `NEXT` or `CONTINUE` after reviewing 16.1.

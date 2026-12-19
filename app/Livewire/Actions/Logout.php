@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Actions;
 
+use App\Services\TenantLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -14,6 +15,8 @@ class Logout
      */
     public function __invoke(): Redirector|RedirectResponse
     {
+        app(TenantLogService::class)->clearTenantContext();
+
         Auth::guard('web')->logout();
 
         Session::invalidate();

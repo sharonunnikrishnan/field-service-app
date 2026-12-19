@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\CompanyCreated;
 use App\Models\CompanyMembership;
 use App\Models\User;
 use App\Repositories\CompanyMembershipRepository;
@@ -54,6 +55,14 @@ class CompanyOnboardingService
             ]);
         }, attempts: 3);
 
-        return $this->companyContextService->switchCompany($membership->company_id, $user);
+        $switchedMembership = $this->companyContextService->switchCompany($membership->company_id, $user);
+
+        CompanyCreated::dispatch(
+            $switchedMembership->company_id,
+            $switchedMembership->company->name,
+            $user->id,
+        );
+
+        return $switchedMembership;
     }
 }

@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\SystemPermission;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\Role;
 use App\Models\User;
 use App\Repositories\CompanyMembershipRepository;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -150,6 +152,76 @@ class CompanyContextService
     public function role(?User $user = null): ?Role
     {
         return $this->resolve($user)?->role;
+    }
+
+    /**
+     * Get all permission slugs granted in the user's active company context.
+     *
+     * @return list<string>
+     */
+    public function permissionSlugs(?User $user = null): array
+    {
+        $role = $this->role($user);
+
+        if (! $role instanceof Role) {
+            return [];
+        }
+
+        return $role->permissionSlugs();
+    }
+
+    public function hasPermission(SystemPermission|string $permission, ?User $user = null): bool
+    {
+        $role = $this->role($user);
+
+        if (! $role instanceof Role) {
+            return false;
+        }
+
+        return $role->hasPermission($permission);
+    }
+
+    /**
+     * @param  list<SystemPermission|string>  $permissions
+     */
+    public function hasAnyPermission(array $permissions, ?User $user = null): bool
+    {
+        foreach ($permissions as $permission) {
+            if ($this->hasPermission($permission, $user)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<SystemPermission|string>  $permissions
+     */
+    public function hasAllPermissions(array $permissions, ?User $user = null): bool
+    {
+        foreach ($permissions as $permission) {
+            if (! $this->hasPermission($permission, $user)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Authorize an active-company permission or throw an AuthorizationException (HTTP 403).
+     *
+     * @throws AuthorizationException
+     */
+    public function authorizePermission(
+        SystemPermission|string $permission,
+        ?User $user = null,
+        string $message = 'You do not have permission to perform this action.',
+    ): void {
+        if (! $this->hasPermission($permission, $user)) {
+            throw new AuthorizationException($message);
+        }
     }
 
     public function requireMembership(?User $user = null): CompanyMembership

@@ -36,36 +36,43 @@ class Invoice extends Model
         ];
     }
 
+    /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
 
+    /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
+    /** @return BelongsTo<WorkOrder, $this> */
     public function workOrder(): BelongsTo
     {
         return $this->belongsTo(WorkOrder::class);
     }
 
+    /** @return BelongsTo<Quotation, $this> */
     public function quotation(): BelongsTo
     {
         return $this->belongsTo(Quotation::class);
     }
 
+    /** @return HasMany<InvoiceItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(InvoiceItem::class);
     }
 
+    /** @return HasMany<CustomerPayment, $this> */
     public function customerPayments(): HasMany
     {
         return $this->hasMany(CustomerPayment::class);
     }
 
+    /** @return HasMany<CustomerPayment, $this> */
     public function payments(): HasMany
     {
         return $this->customerPayments();

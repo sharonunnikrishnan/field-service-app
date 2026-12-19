@@ -3,10 +3,12 @@
 namespace App\Providers;
 
 use App\Http\Middleware\EnsureCompanyContext;
+use App\Models\User;
 use App\Services\CompanyContextService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -33,6 +35,14 @@ class AppServiceProvider extends ServiceProvider
         Livewire::addPersistentMiddleware([
             EnsureCompanyContext::class,
         ]);
+
+        Gate::after(function (User $user, string $ability, ?bool $result, mixed $arguments): ?bool {
+            if ($result !== null || (is_array($arguments) && $arguments !== [])) {
+                return $result;
+            }
+
+            return app(CompanyContextService::class)->hasPermission($ability, $user) ?: null;
+        });
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\CompanyRole;
 use App\Models\Asset;
 use App\Models\Company;
 use App\Models\CompanyMembership;
@@ -11,7 +12,6 @@ use App\Models\InventoryItem;
 use App\Models\InventoryTransaction;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
-use App\Models\Permission;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseReceiving;
@@ -41,128 +41,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Standard MVP Roles
-        $rolesData = [
-            ['name' => 'Owner', 'slug' => 'owner'],
-            ['name' => 'Admin', 'slug' => 'admin'],
-            ['name' => 'Manager', 'slug' => 'manager'],
-            ['name' => 'Technician', 'slug' => 'technician'],
-        ];
+        // Standard MVP Roles & Permissions
+        $this->call([
+            RoleSeeder::class,
+            PermissionSeeder::class,
+        ]);
 
-        $roles = [];
-        foreach ($rolesData as $roleData) {
-            $roles[$roleData['slug']] = Role::firstOrCreate(
-                ['slug' => $roleData['slug']],
-                ['name' => $roleData['name']]
-            );
-        }
-
-        // Standard MVP Permissions
-        $permissionsData = [
-            // Users & Access
-            ['name' => 'View Users', 'slug' => 'users.view'],
-            ['name' => 'Create Users', 'slug' => 'users.create'],
-            ['name' => 'Edit Users', 'slug' => 'users.edit'],
-            ['name' => 'Delete Users', 'slug' => 'users.delete'],
-            ['name' => 'Manage Roles & Permissions', 'slug' => 'roles.manage'],
-
-            // Customers & Locations
-            ['name' => 'View Customers', 'slug' => 'customers.view'],
-            ['name' => 'Manage Customers', 'slug' => 'customers.manage'],
-
-            // Services
-            ['name' => 'View Services', 'slug' => 'services.view'],
-            ['name' => 'Manage Services', 'slug' => 'services.manage'],
-
-            // Work Orders & Reports
-            ['name' => 'View Work Orders', 'slug' => 'work_orders.view'],
-            ['name' => 'Create Work Orders', 'slug' => 'work_orders.create'],
-            ['name' => 'Edit Work Orders', 'slug' => 'work_orders.edit'],
-            ['name' => 'Delete Work Orders', 'slug' => 'work_orders.delete'],
-            ['name' => 'Assign Work Orders', 'slug' => 'work_orders.assign'],
-            ['name' => 'View Service Reports', 'slug' => 'service_reports.view'],
-            ['name' => 'Create Service Reports', 'slug' => 'service_reports.create'],
-
-            // Assets
-            ['name' => 'View Assets', 'slug' => 'assets.view'],
-            ['name' => 'Manage Assets', 'slug' => 'assets.manage'],
-
-            // Inventory
-            ['name' => 'View Inventory', 'slug' => 'inventory.view'],
-            ['name' => 'Manage Inventory', 'slug' => 'inventory.manage'],
-
-            // Billing & Payments
-            ['name' => 'View Quotations', 'slug' => 'quotations.view'],
-            ['name' => 'Manage Quotations', 'slug' => 'quotations.manage'],
-            ['name' => 'View Invoices', 'slug' => 'invoices.view'],
-            ['name' => 'Manage Invoices', 'slug' => 'invoices.manage'],
-            ['name' => 'View Payments', 'slug' => 'payments.view'],
-            ['name' => 'Record Payments', 'slug' => 'payments.record'],
-
-            // Vendors & Purchasing
-            ['name' => 'View Vendors', 'slug' => 'vendors.view'],
-            ['name' => 'Manage Vendors', 'slug' => 'vendors.manage'],
-            ['name' => 'View Purchase Orders', 'slug' => 'purchase_orders.view'],
-            ['name' => 'Manage Purchase Orders', 'slug' => 'purchase_orders.manage'],
-
-            // Expenses & Settings
-            ['name' => 'View Expenses', 'slug' => 'expenses.view'],
-            ['name' => 'Manage Expenses', 'slug' => 'expenses.manage'],
-            ['name' => 'Manage Company Settings', 'slug' => 'company.settings'],
-        ];
-
-        $permissions = [];
-        foreach ($permissionsData as $permData) {
-            $permissions[$permData['slug']] = Permission::firstOrCreate(
-                ['slug' => $permData['slug']],
-                ['name' => $permData['name']]
-            );
-        }
-
-        // Role-Permission Mappings
-        $allPermissionIds = collect($permissions)->pluck('id')->all();
-
-        // 1. Owner - All permissions
-        $roles['owner']->permissions()->sync($allPermissionIds);
-
-        // 2. Admin - All permissions
-        $roles['admin']->permissions()->sync($allPermissionIds);
-
-        // 3. Manager - Operational permissions
-        $managerSlugs = [
-            'users.view',
-            'customers.view', 'customers.manage',
-            'services.view', 'services.manage',
-            'work_orders.view', 'work_orders.create', 'work_orders.edit', 'work_orders.assign',
-            'service_reports.view', 'service_reports.create',
-            'assets.view', 'assets.manage',
-            'inventory.view', 'inventory.manage',
-            'quotations.view', 'quotations.manage',
-            'invoices.view', 'invoices.manage',
-            'payments.view', 'payments.record',
-            'vendors.view', 'purchase_orders.view', 'purchase_orders.manage',
-            'expenses.view', 'expenses.manage',
-        ];
-        $managerIds = collect($permissions)
-            ->filter(fn ($p, $slug) => in_array($slug, $managerSlugs))
-            ->pluck('id')
+        /** @var array<string, Role> $roles */
+        $roles = Role::query()
+            ->whereIn('slug', CompanyRole::values())
+            ->get()
+            ->keyBy('slug')
             ->all();
-        $roles['manager']->permissions()->sync($managerIds);
-
-        // 4. Technician - Field operation permissions
-        $technicianSlugs = [
-            'work_orders.view',
-            'work_orders.edit',
-            'service_reports.view',
-            'service_reports.create',
-            'assets.view',
-            'inventory.view',
-        ];
-        $technicianIds = collect($permissions)
-            ->filter(fn ($p, $slug) => in_array($slug, $technicianSlugs))
-            ->pluck('id')
-            ->all();
-        $roles['technician']->permissions()->sync($technicianIds);
 
         // Demo Company
         $company = Company::firstOrCreate(

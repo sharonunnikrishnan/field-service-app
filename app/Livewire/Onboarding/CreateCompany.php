@@ -3,10 +3,11 @@
 namespace App\Livewire\Onboarding;
 
 use App\Concerns\InteractsWithCompanyContext;
+use App\Concerns\NotifiesUsers;
+use App\Concerns\ValidatesTenantForms;
 use App\Models\Company;
 use App\Models\User;
 use App\Services\CompanyOnboardingService;
-use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -16,6 +17,8 @@ use Livewire\Component;
 class CreateCompany extends Component
 {
     use InteractsWithCompanyContext;
+    use NotifiesUsers;
+    use ValidatesTenantForms;
 
     public string $name = '';
 
@@ -31,24 +34,42 @@ class CreateCompany extends Component
 
     public string $country = 'India';
 
+    public function mount(): void
+    {
+        $this->authorize('create', Company::class);
+    }
+
     /**
      * @return array<string, list<string>>
      */
     protected function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'address' => ['nullable', 'string', 'max:1000'],
-            'city' => ['nullable', 'string', 'max:100'],
-            'state' => ['nullable', 'string', 'max:100'],
-            'country' => ['required', 'string', 'max:100'],
+            'name' => $this->shortTextRules(),
+            'email' => $this->emailFieldRules(),
+            'phone' => $this->phoneFieldRules(),
+            'address' => $this->notesRules(max: 1000),
+            'city' => $this->shortTextRules(required: false, max: 100),
+            'state' => $this->shortTextRules(required: false, max: 100),
+            'country' => $this->shortTextRules(max: 100),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function validationAttributes(): array
+    {
+        return array_merge($this->baseValidationAttributes(), [
+            'name' => 'company name',
+            'email' => 'company email',
+        ]);
     }
 
     public function createCompany(CompanyOnboardingService $onboardingService): void
     {
+        $this->authorize('create', Company::class);
+
         $validated = $this->validate();
 
         $user = Auth::user();
@@ -63,9 +84,8 @@ class CreateCompany extends Component
             ? $membership->company->name
             : $this->name;
 
-        Flux::toast(
-            variant: 'success',
-            text: __(':company workspace is ready.', ['company' => $companyName]),
+        $this->notifySuccess(
+            __(':company workspace is ready.', ['company' => $companyName]),
         );
 
         $this->redirect(route('dashboard', absolute: false), navigate: true);

@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facility Management SaaS — Completed Files &amp; Workflow Reference</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-2: #263349;
+            --border: #334155;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --green: #34d399;
+            --amber: #fbbf24;
+            --purple: #a78bfa;
+            --rose: #fb7185;
+            --cyan: #22d3ee;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--border);
+            padding: 0.1rem 0.35rem;
+            border-radius: 0.3rem;
+            font-size: 0.85em;
+            color: #e2e8f0;
+        }
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 2rem 1.25rem;
+        }
+        .container {
+            max-width: 1220px;
+            margin: 0 auto;
+        }
+        h1 { margin: 0 0 0.4rem; font-size: 1.85rem; }
+        .subtitle { margin: 0; color: var(--muted); max-width: 820px; }
+        .stats-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 1.25rem;
+        }
+        .stat-pill {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 0.6rem;
+            padding: 0.55rem 0.9rem;
+            font-size: 0.88rem;
+        }
+        .stat-pill strong { color: var(--accent); }
+        main { padding: 1.75rem 1.25rem 3.5rem; }
+        section { margin-bottom: 2.5rem; }
+        h2 {
+            font-size: 1.3rem;
+            margin: 0 0 1rem;
+            padding-bottom: 0.45rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .arch-diagram {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .arch-step {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--accent);
+            border-radius: 0.65rem;
+            padding: 0.85rem;
+            position: relative;
+        }
+        .arch-step .step-num {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--accent);
+        }
+        .arch-step h3 { margin: 0.25rem 0 0.3rem; font-size: 0.98rem; }
+        .arch-step p { margin: 0; font-size: 0.83rem; color: var(--muted); }
+        .workflows-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1rem;
+        }
+        .workflow-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.1rem;
+        }
+        .workflow-card h3 {
+            margin: 0 0 0.65rem;
+            font-size: 1.02rem;
+            color: var(--green);
+        }
+        .workflow-card ol {
+            margin: 0;
+            padding-left: 1.25rem;
+            font-size: 0.88rem;
+            color: #cbd5e1;
+        }
+        .workflow-card li { margin-bottom: 0.45rem; }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            background: var(--surface);
+            padding: 0.9rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            position: sticky;
+            top: 0.75rem;
+            z-index: 20;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+        }
+        .search-box {
+            flex: 1 1 260px;
+            padding: 0.55rem 0.85rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.92rem;
+        }
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .filter-btn {
+            background: var(--surface-2);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .filter-btn:hover { color: var(--text); border-color: var(--accent); }
+        .filter-btn.active {
+            background: var(--accent);
+            color: #0f172a;
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 1rem;
+        }
+        .file-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1rem 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+        .file-card.hidden { display: none; }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        .badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 0.18rem 0.5rem;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .b-routing { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+        .b-security { background: rgba(251, 113, 133, 0.18); color: var(--rose); }
+        .b-service { background: rgba(52, 211, 153, 0.18); color: var(--green); }
+        .b-repo { background: rgba(34, 211, 238, 0.18); color: var(--cyan); }
+        .b-ui { background: rgba(167, 139, 250, 0.18); color: var(--purple); }
+        .b-data { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+        .b-test { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; }
+        .file-path {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.83rem;
+            color: #f8fafc;
+            word-break: break-all;
+            font-weight: 600;
+        }
+        .file-summary {
+            margin: 0;
+            font-size: 0.88rem;
+            color: #cbd5e1;
+        }
+        .rel-box {
+            margin-top: auto;
+            padding-top: 0.55rem;
+            border-top: 1px dashed var(--border);
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+        .rel-box div { margin-top: 0.2rem; }
+        .rel-label { color: #e2e8f0; font-weight: 600; }
+        .empty-state {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            color: var(--muted);
+            background: var(--surface);
+            border: 1px dashed var(--border);
+            border-radius: 0.75rem;
+        }
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.82rem;
+            padding: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="container">
+        <h1>Facility Management SaaS — Completed Files &amp; Architecture Reference</h1>
+        <p class="subtitle">
+            Plain-English guide to every file currently completed through <strong>Section 11.3</strong> (Phase A + Phase B Auth, Multi-Tenancy, Middleware, RBAC, and Authorization Policies), how the files talk to each other, and how requests flow end-to-end.
+        </p>
+        <div class="stats-bar">
+            <div class="stat-pill">Progress: <strong>55 / 214 steps (~25.7%)</strong></div>
+            <div class="stat-pill">Architecture: <strong>Livewire → Service → Repository → Model → DB</strong></div>
+            <div class="stat-pill">Database: <strong>29 Business Tables + Reference Projects</strong></div>
+            <div class="stat-pill">Visible Files Shown: <strong id="visibleCount">0</strong></div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <section>
+        <h2>1. The 5-Layer Request Pipeline (How Everything Connects)</h2>
+        <div class="arch-diagram">
+            <div class="arch-step">
+                <div class="step-num">Step 1 · Entry</div>
+                <h3>Routes &amp; Bootstrap</h3>
+                <p><code>routes/web.php</code> &amp; <code>bootstrap/app.php</code> route requests and attach <code>auth</code>, <code>verified</code>, <code>company.context</code>, and <code>can:...</code>.</p>
+            </div>
+            <div class="arch-step">
+                <div class="step-num">Step 2 · Guard</div>
+                <h3>Tenant Middleware</h3>
+                <p><code>EnsureCompanyContext</code> verifies active user &amp; active membership in DB, resolves active company, or redirects/blocks <code>403</code>.</p>
+            </div>
+            <div class="arch-step">
+                <div class="step-num">Step 3 · AuthZ</div>
+                <h3>Gate &amp; Policies</h3>
+                <p><code>Gate::after</code> (via <code>AppServiceProvider</code>) + 19 Policies in <code>app/Policies/</code> verify permissions and active company ownership.</p>
+            </div>
+            <div class="arch-step">
+                <div class="step-num">Step 4 · UI</div>
+                <h3>Livewire &amp; Blade</h3>
+                <p>Livewire classes handle UI inputs/modals, use <code>InteractsWithCompanyContext</code>, and render Flux UI views.</p>
+            </div>
+            <div class="arch-step">
+                <div class="step-num">Step 5 · Logic</div>
+                <h3>Services</h3>
+                <p>Stateless services run business rules, security invariants, and <code>DB::transaction()</code> blocks.</p>
+            </div>
+            <div class="arch-step">
+                <div class="step-num">Step 6 · Data</div>
+                <h3>Repositories &amp; Models</h3>
+                <p>Repositories run <code>company_id</code>-scoped queries through typed Eloquent Models to MySQL/SQLite.</p>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>2. End-to-End Application Workflows</h2>
+        <div class="workflows-grid">
+            <div class="workflow-card">
+                <h3>Flow A — Login &amp; Active User Check</h3>
+                <ol>
+                    <li>User submits login or signup in <code>resources/views/livewire/auth/*</code> (powered by Laravel Fortify).</li>
+                    <li>Signup hits <code>CreateNewUser</code>, saving <code>status = 'active'</code> on <code>User</code>.</li>
+                    <li>Login triggers <code>Fortify::authenticateUsing</code> in <code>FortifyServiceProvider</code>, calling <code>User::isActive()</code> and blocking inactive accounts.</li>
+                    <li>Password resets use <code>ResetUserPassword</code>; logout runs <code>Logout</code> action which wipes session state.</li>
+                </ol>
+            </div>
+
+            <div class="workflow-card">
+                <h3>Flow B — Resolving Active Company &amp; Onboarding</h3>
+                <ol>
+                    <li>User visits a tenant route like <code>/dashboard</code> in <code>routes/web.php</code>.</li>
+                    <li><code>EnsureCompanyContext</code> runs (and also replays on Livewire <code>/livewire-.../update</code> calls via <code>AppServiceProvider</code>).</li>
+                    <li>It calls <code>CompanyContextService::resolveFresh()</code> → queries <code>CompanyMembershipRepository</code> for an active membership on an active company.</li>
+                    <li>If none exists, web requests redirect to <code>/onboarding/company</code> (<code>Onboarding\CreateCompany</code> → <code>CompanyOnboardingService</code> → creates Company + Owner membership atomically).</li>
+                </ol>
+            </div>
+
+            <div class="workflow-card">
+                <h3>Flow C — Multi-Company Switching &amp; Protection</h3>
+                <ol>
+                    <li>Sidebar (<code>sidebar.blade.php</code>) mounts <code>&lt;livewire:company-switcher /&gt;</code>.</li>
+                    <li><code>CompanySwitcher</code> lists <code>accessibleMemberships()</code> with each company's separate role.</li>
+                    <li>Clicking another company calls <code>CompanyContextService::switchCompany($id)</code>, which checks DB membership before updating <code>Session['active_company_id']</code>.</li>
+                    <li>Tampered IDs, mismatched <code>?company_id=</code> params, or foreign <code>{company}</code> routes trigger <code>UnauthorizedCompanyAccessException</code> → structured warning log + clean <code>403</code> view/JSON.</li>
+                </ol>
+            </div>
+
+            <div class="workflow-card">
+                <h3>Flow D — Roles, Permissions &amp; Navigation</h3>
+                <ol>
+                    <li><code>RoleSeeder</code> &amp; <code>PermissionSeeder</code> seed the 4 <code>CompanyRole</code> roles and 33 <code>SystemPermission</code> slugs.</li>
+                    <li><code>CompanyMembershipRepository</code> eager-loads <code>role.permissions</code> during context resolution (zero N+1 queries).</li>
+                    <li><code>NavigationService</code> filters <code>sidebar.blade.php</code> links dynamically by active company &amp; permissions (e.g. <code>roles.manage</code>).</li>
+                    <li>Authorized users manage roles (<code>Roles\Index</code>/<code>FormModal</code>/<code>ManagePermissionsModal</code> → <code>RoleService</code>/<code>PermissionService</code>) and team assignments (<code>Memberships\Index</code> → <code>CompanyMembershipService</code>).</li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>3. Completed Files Explorer (Search &amp; Filter by Layer)</h2>
+        <div class="controls">
+            <input type="text" id="searchInput" class="search-box" placeholder="Search by file name, class, role, or relationship (e.g. CompanyContext, Policy, RoleSeeder)...">
+            <div class="filter-buttons" id="filterButtons">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="routing">Routing &amp; Setup</button>
+                <button class="filter-btn" data-filter="security">Middleware &amp; Policies</button>
+                <button class="filter-btn" data-filter="service">Services &amp; Enums</button>
+                <button class="filter-btn" data-filter="repo">Repositories</button>
+                <button class="filter-btn" data-filter="ui">Livewire &amp; Views</button>
+                <button class="filter-btn" data-filter="data">Models &amp; Seeders</button>
+                <button class="filter-btn" data-filter="test">Tests</button>
+            </div>
+        </div>
+
+        <div class="cards-grid" id="cardsGrid"></div>
+        <div class="empty-state" id="emptyState">No completed files match your search/filter.</div>
+    </section>
+</main>
+
+<footer>
+    Generated directly from repository state of <code>c:\wamp64\www\field-service-app</code> (through Section 11.3).
+</footer>
+
+<script>
+const FILES = [
+    // --- ROUTING, BOOTSTRAP & PROVIDERS ---
+    {
+        cat: 'routing', badge: 'b-routing', tag: 'Bootstrap',
+        path: 'bootstrap/app.php',
+        summary: 'Central Laravel 13 entry configuration. Registers the company.context middleware alias, sets priority after email verification and before route bindings/policies, renders JSON 403s cleanly, and suppresses duplicate error stack traces for UnauthorizedCompanyAccessException.',
+        calls: 'EnsureCompanyContext, UnauthorizedCompanyAccessException',
+        usedBy: 'Every HTTP request entering Laravel'
+    },
+    {
+        cat: 'routing', badge: 'b-routing', tag: 'Routes',
+        path: 'routes/web.php',
+        summary: 'Defines three route boundaries: (1) Public home (/), (2) Authenticated/verified non-tenant routes (onboarding/company, reference projects), and (3) Tenant-aware routes wrapped in auth + verified + company.context (dashboard, roles.index, members.index with can:roles.manage).',
+        calls: 'CreateCompany, Roles\\Index, Memberships\\Index, Projects\\Index',
+        usedBy: 'Laravel Router & NavigationService'
+    },
+    {
+        cat: 'routing', badge: 'b-routing', tag: 'Routes',
+        path: 'routes/settings.php',
+        summary: 'Account-level settings routes (profile, appearance, two-factor security, passkeys). Deliberately outside company.context so users without a company can still manage their personal account.',
+        calls: 'Settings\\Profile, Appearance, Security',
+        usedBy: 'Loaded by routes/web.php'
+    },
+    {
+        cat: 'routing', badge: 'b-routing', tag: 'Routes',
+        path: 'routes/console.php',
+        summary: 'Default Artisan console command definitions (base Laravel file).',
+        calls: 'Artisan Console',
+        usedBy: 'CLI / Scheduler'
+    },
+    {
+        cat: 'routing', badge: 'b-routing', tag: 'Provider',
+        path: 'app/Providers/AppServiceProvider.php',
+        summary: 'Binds CompanyContextService as request-scoped, enforces production DB/password safety defaults, registers EnsureCompanyContext as Livewire persistent middleware, and hooks Gate::after for active-company string permission checks without bypassing model Policies.',
+        calls: 'CompanyContextService, EnsureCompanyContext',
+        usedBy: 'Application boot & all HTTP/Livewire requests'
+    },
+    {
+        cat: 'routing', badge: 'b-routing', tag: 'Provider',
+        path: 'app/Providers/FortifyServiceProvider.php',
+        summary: 'Configures Laravel Fortify views, rate limiters, CreateNewUser/ResetUserPassword bindings, and active-user login authentication checks (User::isActive()).',
+        calls: 'CreateNewUser, ResetUserPassword, User::isActive()',
+        usedBy: 'Authentication routes (/login, /register, /forgot-password, /two-factor-challenge)'
+    },
+    {
+        cat: 'routing', badge: 'b-routing', tag: 'Controller',
+        path: 'app/Http/Controllers/Controller.php',
+        summary: 'Base Laravel abstract controller class (currently thin since UI uses Livewire full-page components).',
+        calls: '—',
+        usedBy: 'Future HTTP controllers (e.g., PDF/private file downloads)'
+    },
+
+    // --- MIDDLEWARE, EXCEPTIONS & POLICIES ---
+    {
+        cat: 'security', badge: 'b-security', tag: 'Middleware',
+        path: 'app/Http/Middleware/EnsureCompanyContext.php',
+        summary: 'The multi-tenant security gatekeeper. Checks authenticated user & isActive(), validates explicit {company} route parameters without fallback, force-refreshes company context from DB, blocks client company_id tampering, logs security warnings, and redirects zero-company web users to onboarding.',
+        calls: 'CompanyContextService, UnauthorizedCompanyAccessException, Log::warning',
+        usedBy: 'All company.context routes & Livewire persistent update endpoint'
+    },
+    {
+        cat: 'security', badge: 'b-security', tag: 'Exception',
+        path: 'app/Exceptions/UnauthorizedCompanyAccessException.php',
+        summary: 'Dedicated Symfony AccessDeniedHttpException (HTTP 403) thrown on unauthorized cross-company, inactive-user, or switch-tampering attempts.',
+        calls: 'Symfony AccessDeniedHttpException',
+        usedBy: 'EnsureCompanyContext, CompanySwitcher, bootstrap/app.php'
+    },
+    {
+        cat: 'security', badge: 'b-security', tag: 'Policy Trait',
+        path: 'app/Policies/Concerns/AuthorizesTenantResources.php',
+        summary: 'Shared trait used by all 19 Policies. Verifies active user, active membership, and active company on every policy call, then checks SystemPermission and strict record company_id matching.',
+        calls: 'CompanyContextService, SystemPermission, Company, CompanyMembership',
+        usedBy: 'All 19 Policy classes in app/Policies/'
+    },
+    {
+        cat: 'security', badge: 'b-security', tag: 'Policy',
+        path: 'app/Policies/CompanyPolicy.php',
+        summary: 'Governs Company access: any active user can create (onboard); view/switch require active membership in that company; update/manageSettings require active workspace context + company.settings permission.',
+        calls: 'AuthorizesTenantResources, SystemPermission::CompanySettings',
+        usedBy: 'Laravel Gate / Authorization checks on Company'
+    },
+    {
+        cat: 'security', badge: 'b-security', tag: 'Policy',
+        path: 'app/Policies/CompanyMembershipPolicy.php',
+        summary: 'Authorizes viewing, creating, updating, deleting, and assigning roles on CompanyMembership records strictly within the active company.',
+        calls: 'AuthorizesTenantResources, SystemPermission (Users*, RolesManage)',
+        usedBy: 'Laravel Gate / CompanyMembership authorization'
+    },
+    {
+        cat: 'security', badge: 'b-security', tag: 'Policy',
+        path: 'app/Policies/RolePolicy.php & app/Policies/PermissionPolicy.php',
+        summary: 'Guards Role and Permission management abilities (viewAny, view, create, update, delete, managePermissions) behind active-company RolesManage permission.',
+        calls: 'AuthorizesTenantResources, SystemPermission::RolesManage',
+        usedBy: 'Laravel Gate / RBAC authorization'
+    },
+    {
+        cat: 'security', badge: 'b-security', tag: 'Policies (Core Ops)',
+        path: 'app/Policies/ (Customer, ServiceLocation, Service, Asset, InventoryItem, Quotation, WorkOrder, ServiceReport)',
+        summary: '8 core operational Policies auto-discovered by Laravel Gate. Each maps viewAny/view/create/update/delete (plus assign on WorkOrder) to its SystemPermission and enforces record company_id === activeCompanyId.',
+        calls: 'AuthorizesTenantResources, SystemPermission',
+        usedBy: 'Laravel Gate & upcoming Phase D CRUD modules'
+    },
+    {
+        cat: 'security', badge: 'b-security', tag: 'Policies (Finance)',
+        path: 'app/Policies/ (Invoice, CustomerPayment, Vendor, PurchaseOrder, PurchaseReceiving, VendorInvoice, Expense)',
+        summary: '7 financial/procurement Policies auto-discovered by Laravel Gate. Enforces billing, payment, vendor, purchasing, and expense permissions plus active-company record ownership.',
+        calls: 'AuthorizesTenantResources, SystemPermission',
+        usedBy: 'Laravel Gate & upcoming Phase E financial modules'
+    },
+
+    // --- SERVICES, ENUMS, CONCERNS & ACTIONS ---
+    {
+        cat: 'service', badge: 'b-service', tag: 'Core Service',
+        path: 'app/Services/CompanyContextService.php',
+        summary: 'Heart of multi-tenancy (request-scoped). Resolves & memoizes the user’s active CompanyMembership from session/DB, provides current company/role accessors, lists multi-company memberships, validates switchCompany(), detects zero-company onboarding, and evaluates active-company permissions.',
+        calls: 'CompanyMembershipRepository, Session, Auth, Role',
+        usedBy: 'EnsureCompanyContext, InteractsWithCompanyContext, NavigationService, AuthorizesTenantResources, Gate::after, CompanySwitcher'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Service',
+        path: 'app/Services/CompanyOnboardingService.php',
+        summary: 'Atomically creates a new active Company + Owner Role lookup + active CompanyMembership inside DB::transaction(), then activates the company in session.',
+        calls: 'CompanyRepository, CompanyMembershipRepository, CompanyContextService',
+        usedBy: 'Livewire\\Onboarding\\CreateCompany'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Service',
+        path: 'app/Services/CompanyMembershipService.php',
+        summary: 'Handles company-scoped team pagination and role assignment inside DB::transaction(). Blocks privilege escalation (only Owner can assign/modify Owner), blocks demoting the last active Owner, and clears context cache if the current user’s role changes.',
+        calls: 'CompanyMembershipRepository, RoleRepository, CompanyContextService',
+        usedBy: 'Livewire\\Memberships\\Index'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Service',
+        path: 'app/Services/RoleService.php',
+        summary: 'Manages Role CRUD with normalized slugs and clamped pagination. Protects MVP system roles (owner, admin, manager, technician) from slug changes or deletion, and blocks deleting roles assigned to any membership.',
+        calls: 'RoleRepository, Role',
+        usedBy: 'Livewire\\Roles\\Index & FormModal'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Service',
+        path: 'app/Services/PermissionService.php',
+        summary: 'Provides module-grouped permissions (allGroupedByModule()), validates permission IDs before syncing role_permissions inside DB::transaction(), locks Owner full access, and protects built-in system permissions.',
+        calls: 'PermissionRepository, RoleRepository',
+        usedBy: 'Livewire\\Roles\\ManagePermissionsModal'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Service',
+        path: 'app/Services/NavigationService.php',
+        summary: 'Builds declarative sidebar navigation groups filtered by active company presence and active-company permissions (e.g. hiding Team & Roles and Roles & Permissions from Managers/Technicians and pruning empty group headings).',
+        calls: 'CompanyContextService, SystemPermission, Route',
+        usedBy: 'resources/views/layouts/app/sidebar.blade.php'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Starter Reference',
+        path: 'app/Services/ProjectService.php',
+        summary: 'Pre-existing reference CRUD & file-upload service used as the Phase A architectural template for upcoming business modules.',
+        calls: 'ProjectRepository',
+        usedBy: 'Livewire\\Projects\\Index & FormModal'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Enum',
+        path: 'app/Enums/CompanyRole.php',
+        summary: 'Backed PHP 8.4 enum defining the 4 MVP roles (Owner, Admin, Manager, Technician) with labels, descriptions, privilege ranks (400..100), and isPrivileged() / isAtLeast() helpers.',
+        calls: '—',
+        usedBy: 'Role, RoleSeeder, PermissionSeeder, CompanyMembershipRepository, CompanyMembershipService'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Enum',
+        path: 'app/Enums/SystemPermission.php',
+        summary: 'Backed PHP 8.4 enum holding all 33 canonical permission slugs (e.g. roles.manage, work_orders.assign, invoices.manage), module headings, and default role-permission mappings.',
+        calls: 'CompanyRole',
+        usedBy: 'Permission, PermissionSeeder, Role, CompanyContextService, Policies, NavigationService, routes/web.php'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Trait / Concern',
+        path: 'app/Concerns/InteractsWithCompanyContext.php',
+        summary: 'Clean trait mixed into tenant-aware Livewire components to expose currentCompany(), currentCompanyId(), currentRole(), multi-company helpers, hasPermission(), and authorizePermission().',
+        calls: 'CompanyContextService, SystemPermission',
+        usedBy: 'CompanySwitcher, CreateCompany, Roles\\*, Memberships\\Index'
+    },
+    {
+        cat: 'service', badge: 'b-service', tag: 'Fortify / Traits',
+        path: 'app/Actions/Fortify/ (CreateNewUser, ResetUserPassword), app/Livewire/Actions/Logout.php, app/Concerns/ (PasswordValidationRules, ProfileValidationRules)',
+        summary: 'Authentication & validation utilities: CreateNewUser sets default status=active; ResetUserPassword handles password resets; Logout invalidates session/context; Concerns centralize password & profile validation rules.',
+        calls: 'User, Auth, Session',
+        usedBy: 'FortifyServiceProvider, Settings Livewire components'
+    },
+
+    // --- REPOSITORIES ---
+    {
+        cat: 'repo', badge: 'b-repo', tag: 'Repository',
+        path: 'app/Repositories/CompanyMembershipRepository.php',
+        summary: 'Queries active memberships (eager-loading company + role.permissions) for context resolution, company-scoped team listing (queryForCompany, findOrFailForCompany), Owner counting, role updates, and Owner role lookup.',
+        calls: 'CompanyMembership, Role, CompanyRole',
+        usedBy: 'CompanyContextService, CompanyOnboardingService, CompanyMembershipService'
+    },
+    {
+        cat: 'repo', badge: 'b-repo', tag: 'Repository',
+        path: 'app/Repositories/CompanyRepository.php',
+        summary: 'Encapsulates Company creation for onboarding and future company management.',
+        calls: 'Company',
+        usedBy: 'CompanyOnboardingService'
+    },
+    {
+        cat: 'repo', badge: 'b-repo', tag: 'Repository',
+        path: 'app/Repositories/RoleRepository.php',
+        summary: 'Queries roles with permission counts & company-scoped member counts (no cross-tenant count leaks) and executes Role CRUD.',
+        calls: 'Role',
+        usedBy: 'RoleService, PermissionService, CompanyMembershipService, Memberships\\Index'
+    },
+    {
+        cat: 'repo', badge: 'b-repo', tag: 'Repository',
+        path: 'app/Repositories/PermissionRepository.php',
+        summary: 'Queries ordered/searchable permissions, verifies existing permission IDs in bulk, and performs Permission persistence.',
+        calls: 'Permission',
+        usedBy: 'PermissionService'
+    },
+    {
+        cat: 'repo', badge: 'b-repo', tag: 'Starter Reference',
+        path: 'app/Repositories/ProjectRepository.php',
+        summary: 'Pre-existing reference repository demonstrating search/filter closure grouping, allowlisted sorting, status counts, and CRUD patterns.',
+        calls: 'Project',
+        usedBy: 'ProjectService'
+    },
+
+    // --- LIVEWIRE & BLADE UI ---
+    {
+        cat: 'ui', badge: 'b-ui', tag: 'Livewire + View',
+        path: 'app/Livewire/CompanySwitcher.php & resources/views/livewire/company-switcher.blade.php',
+        summary: 'Mounted in the sidebar for all logged-in users. Shows active company + role, renders a dropdown switcher if user belongs to 2+ companies, redirects cleanly on switch, blocks unauthorized switch attempts (403 + log), and shows a Set Up Company prompt if user has 0 companies.',
+        calls: 'InteractsWithCompanyContext, CompanyContextService::switchCompany, UnauthorizedCompanyAccessException',
+        usedBy: 'resources/views/layouts/app/sidebar.blade.php'
+    },
+    {
+        cat: 'ui', badge: 'b-ui', tag: 'Livewire + View',
+        path: 'app/Livewire/Onboarding/CreateCompany.php & resources/views/livewire/onboarding/create-company.blade.php',
+        summary: 'Workspace creation page (/onboarding/company) allowing active verified users without a company (or owners adding a second company) to create an active company as Owner and jump to dashboard.',
+        calls: 'CompanyOnboardingService, InteractsWithCompanyContext',
+        usedBy: 'routes/web.php (company.onboarding), EnsureCompanyContext redirect'
+    },
+    {
+        cat: 'ui', badge: 'b-ui', tag: 'Livewire + View',
+        path: 'app/Livewire/Roles/Index.php, FormModal.php, ManagePermissionsModal.php (+ resources/views/livewire/roles/*.blade.php)',
+        summary: 'Full Roles & Permissions admin UI (/roles). Supports live search, pagination, create/edit roles modal, delete confirmation, and module-grouped permission assignment checkboxes—all gated by roles.manage permission.',
+        calls: 'RoleService, PermissionService, InteractsWithCompanyContext, SystemPermission::RolesManage',
+        usedBy: 'routes/web.php (roles.index)'
+    },
+    {
+        cat: 'ui', badge: 'b-ui', tag: 'Livewire + View',
+        path: 'app/Livewire/Memberships/Index.php & resources/views/livewire/memberships/index.blade.php',
+        summary: 'Team Role Assignment page (/members). Lists only current company members, lets privileged users reassign roles safely, surfaces escalation/last-owner DomainExceptions as danger toasts, and is gated by roles.manage.',
+        calls: 'CompanyMembershipService, RoleRepository, InteractsWithCompanyContext',
+        usedBy: 'routes/web.php (members.index)'
+    },
+    {
+        cat: 'ui', badge: 'b-ui', tag: 'Layout & Views',
+        path: 'resources/views/layouts/app/sidebar.blade.php, dashboard.blade.php, errors/403.blade.php',
+        summary: 'Application shell: sidebar renders CompanySwitcher + permission-filtered NavigationService groups; dashboard renders workspace overview (+ onboarding callout if needed); 403.blade.php renders clean non-leaking Unauthorized Access screens.',
+        calls: 'NavigationService, CompanySwitcher, CompanyContextService',
+        usedBy: 'All authenticated app pages & 403 error handler'
+    },
+    {
+        cat: 'ui', badge: 'b-ui', tag: 'Starter & Auth UI',
+        path: 'app/Livewire/ (Projects/*, Settings/*) & resources/views/livewire/ (auth/*, projects/*, settings/*)',
+        summary: 'Pre-existing Fortify auth views, user profile/security/2FA/passkey settings Livewire components, and starter Projects CRUD reference components.',
+        calls: 'ProjectService, ProfileValidationRules, PasswordValidationRules',
+        usedBy: 'Fortify, routes/settings.php, routes/web.php (projects)'
+    },
+
+    // --- MODELS & SEEDERS ---
+    {
+        cat: 'data', badge: 'b-data', tag: 'Core Auth/RBAC Models',
+        path: 'app/Models/ (User, Company, CompanyMembership, Role, Permission, RolePermission)',
+        summary: 'Core tenancy & RBAC Eloquent models: active scopes/helpers (isActive()), full typed relationships (Company <-> CompanyMembership <-> User, CompanyMembership -> Role <-> Permission), and enum bridges (companyRole(), systemPermission()).',
+        calls: 'CompanyRole, SystemPermission',
+        usedBy: 'All Repositories, Services, Policies, Fortify, Seeders'
+    },
+    {
+        cat: 'data', badge: 'b-data', tag: 'Business Models (23)',
+        path: 'app/Models/ (Customer, ServiceLocation, Service, Asset, InventoryItem, InventoryTransaction, Quotation, QuotationItem, WorkOrder, WorkOrderAssignment, ServiceReport, WorkOrderMaterial, Invoice, InvoiceItem, CustomerPayment, Vendor, PurchaseOrder, PurchaseOrderItem, PurchaseReceiving, PurchaseReceivingItem, VendorInvoice, VendorInvoicePayment, Expense) + Project',
+        summary: 'All remaining approved business Eloquent models wired to the verified 29-table MySQL schema (plus reference Project), with fillable fields and relationships ready for Phases D & E.',
+        calls: 'Company, User, sibling business models',
+        usedBy: 'Policies now; upcoming Phase D/E Repositories & Services'
+    },
+    {
+        cat: 'data', badge: 'b-data', tag: 'Seeders',
+        path: 'database/seeders/ (RoleSeeder.php, PermissionSeeder.php, DatabaseSeeder.php)',
+        summary: 'RoleSeeder & PermissionSeeder idempotently seed the 4 MVP roles and 33 permissions with role-permission grants; DatabaseSeeder calls them plus creates demo companies, users, and sample operational/financial records.',
+        calls: 'CompanyRole, SystemPermission, Role, Permission, all demo models',
+        usedBy: 'artisan db:seed & RBAC/Policy feature tests'
+    },
+
+    // --- TESTS ---
+    {
+        cat: 'test', badge: 'b-test', tag: 'Tests (Auth & Foundation)',
+        path: 'tests/Feature/Auth/*, Settings/*, DashboardTest.php, ProjectsTest.php, ExampleTest.php',
+        summary: 'Verifies login/registration/inactive-user blocking, email verification, password reset & confirmation, 2FA challenge, profile/security settings, dashboard tenant redirect rules, and reference Projects CRUD.',
+        calls: 'Fortify routes, web.php, settings.php, Dashboard, Projects',
+        usedBy: 'php artisan test'
+    },
+    {
+        cat: 'test', badge: 'b-test', tag: 'Tests (Tenancy & Middleware)',
+        path: 'tests/Feature/ (CompanyMembershipRelationshipsTest, CompanyContextResolutionTest, CurrentCompanyAccessTest, MultipleCompanyMembershipTest, CompanySwitchingTest, NoActiveCompanyHandlingTest, CompanyContextMiddlewareTest, TenantAwareRoutesTest, UnauthorizedCompanyAccessTest, LivewireTenantContextTest)',
+        summary: '10 dedicated Section 8 & 9 test suites verifying relationship cleanliness, deterministic company resolution, switch authorization, onboarding creation, middleware priority, query-param tampering rejection, custom 403/JSON responses, and real HTTP POST /livewire/update context replay.',
+        calls: 'CompanyContextService, CompanyOnboardingService, EnsureCompanyContext, CompanySwitcher, CreateCompany, Livewire HTTP update endpoint',
+        usedBy: 'php artisan test'
+    },
+    {
+        cat: 'test', badge: 'b-test', tag: 'Tests (RBAC & Policies)',
+        path: 'tests/Feature/ (RolePermissionRelationshipsTest, MvpRoleStructureTest, RoleManagementTest, PermissionManagementTest, CompanyMembershipRoleAssignmentTest, PermissionCheckingTest, RoleBasedNavigationTest, AuthorizationPoliciesDiscoveryTest, CompanyLevelAccessChecksTest)',
+        summary: '9 dedicated Section 10 & 11 test suites verifying Role-Permission graph, CompanyRole hierarchy, Role/Permission CRUD & guards, privilege-escalation & last-owner protections, dynamic Gate::after checking, permission-filtered sidebar navigation, discovery of all 19 Policies, and company-level active checks.',
+        calls: 'RoleService, PermissionService, CompanyMembershipService, NavigationService, Gate, all 19 Policies',
+        usedBy: 'php artisan test'
+    }
+];
+
+const grid = document.getElementById('cardsGrid');
+const searchInput = document.getElementById('searchInput');
+const visibleCount = document.getElementById('visibleCount');
+const emptyState = document.getElementById('emptyState');
+let activeFilter = 'all';
+
+function renderCards() {
+    grid.innerHTML = '';
+    FILES.forEach((f, idx) => {
+        const card = document.createElement('article');
+        card.className = 'file-card';
+        card.dataset.cat = f.cat;
+        card.dataset.search = `${f.path} ${f.tag} ${f.summary} ${f.calls} ${f.usedBy}`.toLowerCase();
+        card.innerHTML = `
+            <div class="card-top">
+                <div class="file-path">${escapeHtml(f.path)}</div>
+                <span class="badge ${f.badge}">${escapeHtml(f.tag)}</span>
+            </div>
+            <p class="file-summary">${escapeHtml(f.summary)}</p>
+            <div class="rel-box">
+                <div><span class="rel-label">Uses / Calls →</span> ${escapeHtml(f.calls)}</div>
+                <div><span class="rel-label">Used by ←</span> ${escapeHtml(f.usedBy)}</div>
+            </div>
+        `;
+        grid.appendChild(card);
+    });
+    applyFilters();
+}
+
+function applyFilters() {
+    const q = searchInput.value.trim().toLowerCase();
+    const cards = grid.querySelectorAll('.file-card');
+    let count = 0;
+
+    cards.forEach(card => {
+        const matchesFilter = activeFilter === 'all' || card.dataset.cat === activeFilter;
+        const matchesSearch = q === '' || card.dataset.search.includes(q);
+        const show = matchesFilter && matchesSearch;
+        card.classList.toggle('hidden', !show);
+        if (show) count++;
+    });
+
+    visibleCount.textContent = count;
+    emptyState.style.display = count === 0 ? 'block' : 'none';
+}
+
+function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+}
+
+document.getElementById('filterButtons').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    applyFilters();
+});
+
+searchInput.addEventListener('input', applyFilters);
+
+renderCards();
+</script>
+</body>
+</html>
